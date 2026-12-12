@@ -1,4 +1,5 @@
 #include "audio_cd.h"
+#include "custom_course.h"
 #include <xaudio2.h>
 #include <string.h>
 #include <math.h>
@@ -111,28 +112,26 @@ static volatile bool s_analysisActive=false,s_analysisComplete=false,s_analysisS
 static HANDLE s_analysisWorker=NULL;
 static volatile LONG s_analysisStop=0;
 
-/* The original PS1 OnsetModule uses 128-sample blocks at 22,050 Hz,
-   a 32-block history, the last 4 blocks for its short window, and the
-   current/oldest blocks for the long background window. The proprietary
-   SYSTEM3.FSL cue periods are not bundled here, so these two periods are
-   explicit fallback values (0.75 s selection, 0.5 s road-part period). */
+/* PS1 OnsetModule state. The 32-block ring and rolling energy windows
+   mirror SignalModule.cpp; course timing/road selection comes from the
+   estimated SYSTEM3.FSL replacement in custom_course.cpp. */
 static SHORT s_analysisHistory[32][128];
 static SHORT s_analysisPending[128];
 static unsigned s_analysisPendingCount=0;
 static unsigned s_analysisHistoryIndex=0;
 static int s_analysisShortLevel=0,s_analysisLongLevel=0;
-static int s_analysisSamplePosition=0,s_analysisWindowStart=0;
-static int s_analysisWindowSize=16537;
-static int s_analysisPeriodSamples=11025;
-static bool s_analysisBestValid=false,s_analysisCandidateValid=false,s_analysisCurrentValid=false;
-static int s_analysisBestTime=0,s_analysisBestLevel=0,s_analysisBestBackground=1;
+static int s_analysisSamplePosition=0,s_analysisWindowStart=0,s_analysisWindow=0;
+static bool s_analysisCandidateValid=false,s_analysisActiveCueValid=false;
 static int s_analysisCandidateTime=0,s_analysisCandidateLevel=0,s_analysisCandidateBackground=1;
-static int s_analysisCurrentTime=0,s_analysisCurrentLevel=0,s_analysisCurrentBackground=1;
+static int s_analysisCandidatePeriod=11025,s_analysisCandidateSelectPeriod=11025;
+static int s_analysisActiveTime=0,s_analysisActiveLevel=0,s_analysisActiveBackground=1;
+static int s_analysisActivePeriod=11025,s_analysisActiveSelectPeriod=11025;
 static int s_analysisLastEventSample=-1000000;
-static float s_analysisBestLow=0.0f,s_analysisBestHigh=0.0f;
-static float s_analysisCandidateLow=0.0f,s_analysisCandidateHigh=0.0f;
-static float s_analysisCurrentLow=0.0f,s_analysisCurrentHigh=0.0f;
-static float s_analysisLowFilter=0.0f;
+static unsigned s_analysisCourseSeed=0;
+
+static DWORD WINAPI vib_audio_worker(LPVOID context);
+static DWORD WINAPI vib_analysis_worker(LPVOID context);
+static bool vib_analyze_step_internal(unsigned maxSectors);
 
 static DWORD WINAPI vib_audio_worker(LPVOID context);
 static DWORD WINAPI vib_analysis_worker(LPVOID context);
@@ -316,68 +315,62 @@ const VibCdTrack *VibAudio_GetTrack(unsigned index)
 
 static bool vib_level_above(int level,int background,int otherLevel,int otherBackground)
 {
+    if(background<=0)background=1;
+    if(otherBackground<=0)otherBackground=1;
     return (long long)otherLevel*background<(long long)level*otherBackground;
 }
 
-static void vib_place_analysis_candidate()
+static void vib_emit_active_cue()
 {
-    float low,high,time;
-    int type,ratio;
-    if(!s_analysisCurrentValid)return;
-    if(s_chartCount>=4096){s_analysisCurrentValid=0;return;}
-    time=(float)s_analysisCurrentTime/22050.0f;
-    if(s_analysisCurrentTime-s_analysisLastEventSample<5500){s_analysisCurrentValid=0;return;}
-    low=s_analysisCurrentLow;high=s_analysisCurrentHigh;
-    ratio=(int)(((long long)s_analysisCurrentLevel*100)/(s_analysisCurrentBackground>0?s_analysisCurrentBackground:1));
-    if(ratio<90)type=8;
-    else if(low>high*1.25f)type=1;
-    else if(high>low*1.15f)type=4;
-    else type=2;
-    if(ratio>130&&low>100.0f&&high>100.0f)type|=8;
-    s_chart[s_chartCount].timeSeconds=time;
-    s_chart[s_chartCount].obstacleType=type;
-    ++s_chartCount;
-    s_analysisLastEventSample=s_analysisCurrentTime;
-    s_analysisCurrentValid=0;
-    s_analysisCurrentValid=0;
+    int obstacle;
+    if(!s_analysisActiveCueValid)return;
+    obstacle=VibCourse_NextObstacle(s_analysisActiveTime);
+    if(obstacle!=0 && s_chartCount<4096 &&
+       s_analysisActiveTime-s_analysisLastEventSample>=s_analysisActivePeriod){
+        s_chart[s_chartCount].timeSeconds=(float)s_analysisActiveTime/22050.0f;
+        s_chart[s_chartCount].obstacleType=obstacle;
+        ++s_chartCount;
+        s_analysisLastEventSample=s_analysisActiveTime;
+    }
+    s_analysisActiveCueValid=false;
 }
 
+/* Port of PeakPicker::TakeCandidate / EndWindow. A later candidate only
+   displaces the current cue when it is at least 1.5x stronger, unless the
+   earlier cue is already safely more than two scaled road periods behind. */
 static void vib_end_analysis_window(int windowEnd)
 {
-    if(s_analysisBestValid){
-        if(s_analysisCandidateValid){
-            if(s_analysisBestTime-s_analysisCandidateTime>2*s_analysisPeriodSamples){
-                vib_place_analysis_candidate();
-                s_analysisCandidateValid=0;
-            }else if(vib_level_above(s_analysisBestLevel,s_analysisBestBackground,
-                                    (int)(((long long)3*s_analysisCandidateLevel)/2),s_analysisCandidateBackground)){
-                s_analysisCandidateValid=0;
+    if(s_analysisCandidateValid){
+        if(s_analysisActiveCueValid){
+            if(s_analysisCandidateTime-s_analysisActiveTime>2*s_analysisActivePeriod){
+                vib_emit_active_cue();
+                s_analysisActiveCueValid=true;
+                s_analysisActiveTime=s_analysisCandidateTime;
+                s_analysisActiveLevel=s_analysisCandidateLevel;
+                s_analysisActiveBackground=s_analysisCandidateBackground;
+                s_analysisActivePeriod=s_analysisCandidatePeriod;
+                s_analysisActiveSelectPeriod=s_analysisCandidateSelectPeriod;
+            }else if(vib_level_above(s_analysisCandidateLevel,s_analysisCandidateBackground,
+                                    (3*s_analysisActiveLevel)/2,s_analysisActiveBackground)){
+                s_analysisActiveTime=s_analysisCandidateTime;
+                s_analysisActiveLevel=s_analysisCandidateLevel;
+                s_analysisActiveBackground=s_analysisCandidateBackground;
+                s_analysisActivePeriod=s_analysisCandidatePeriod;
+                s_analysisActiveSelectPeriod=s_analysisCandidateSelectPeriod;
             }
+        }else{
+            s_analysisActiveCueValid=true;
+            s_analysisActiveTime=s_analysisCandidateTime;
+            s_analysisActiveLevel=s_analysisCandidateLevel;
+            s_analysisActiveBackground=s_analysisCandidateBackground;
+            s_analysisActivePeriod=s_analysisCandidatePeriod;
+            s_analysisActiveSelectPeriod=s_analysisCandidateSelectPeriod;
         }
-        if(!s_analysisCandidateValid){
-            s_analysisCandidateValid=1;
-            s_analysisCandidateTime=s_analysisBestTime;
-            s_analysisCandidateLevel=s_analysisBestLevel;
-            s_analysisCandidateBackground=s_analysisBestBackground;
-            s_analysisCandidateLow=s_analysisBestLow;
-            s_analysisCandidateHigh=s_analysisBestHigh;
-        }
+        s_analysisCandidateValid=false;
     }
-    if(s_analysisCandidateValid&&windowEnd-s_analysisCandidateTime>2*s_analysisPeriodSamples){
-        s_analysisCurrentValid=1;
-        s_analysisCurrentTime=s_analysisCandidateTime;
-        s_analysisCurrentLevel=s_analysisCandidateLevel;
-        s_analysisCurrentBackground=s_analysisCandidateBackground;
-        s_analysisCurrentLow=s_analysisCandidateLow;
-        s_analysisCurrentHigh=s_analysisCandidateHigh;
-        s_analysisCandidateValid=0;
-        vib_place_analysis_candidate();
-    }
-    if(s_analysisCurrentValid&&windowEnd-s_analysisCurrentTime>2*s_analysisPeriodSamples)
-        vib_place_analysis_candidate();
-    s_analysisBestValid=0;
-    s_analysisBestLevel=0;
-    s_analysisBestBackground=1;
+    if(s_analysisActiveCueValid &&
+       windowEnd-s_analysisActiveTime>2*s_analysisActivePeriod)
+        vib_emit_active_cue();
 }
 
 static void vib_process_analysis_block(const SHORT *samples)
@@ -386,43 +379,107 @@ static void vib_process_analysis_block(const SHORT *samples)
     unsigned writeIndex=s_analysisHistoryIndex;
     unsigned nextIndex=(writeIndex+1u)&31u;
     unsigned recentIndex=(nextIndex+32u-4u)&31u;
-    SHORT *oldest=s_analysisHistory[nextIndex];
-    SHORT *recent=s_analysisHistory[recentIndex];
+    SHORT *recent;
+    SHORT *oldest;
     memcpy(s_analysisHistory[writeIndex],samples,128*sizeof(SHORT));
     s_analysisHistoryIndex=nextIndex;
-    for(i=0;i<128;i++){
-        int sample=(int)samples[i];
-        int power=sample*sample;
+    recent=s_analysisHistory[recentIndex];
+    oldest=s_analysisHistory[nextIndex];
+
+    i=0;
+    while(i<128){
         int now=s_analysisSamplePosition;
-        float high;
-        if(now-s_analysisWindowStart>=s_analysisWindowSize){
-            s_analysisWindowStart+=s_analysisWindowSize;
+        int end;
+        int best=-1,bestShort=0,bestLong=1;
+        VibCourseProfile profile;
+        if(s_analysisWindow==0 || now-s_analysisWindowStart>=s_analysisWindow){
+            if(s_analysisWindow!=0)s_analysisWindowStart+=s_analysisWindow;
             vib_end_analysis_window(s_analysisWindowStart);
-            while(now-s_analysisWindowStart>=s_analysisWindowSize){
-                s_analysisWindowStart+=s_analysisWindowSize;
+            VibCourse_GetProfile(s_analysisWindowStart,&profile);
+            if(s_analysisCandidateValid)s_analysisWindow=s_analysisCandidateSelectPeriod;
+            else if(s_analysisActiveCueValid)s_analysisWindow=s_analysisActiveSelectPeriod;
+            else s_analysisWindow=profile.selectPeriodSamples;
+            if(s_analysisWindow<2205)s_analysisWindow=2205;
+            while(now-s_analysisWindowStart>=s_analysisWindow){
+                s_analysisWindowStart+=s_analysisWindow;
                 vib_end_analysis_window(s_analysisWindowStart);
+                VibCourse_GetProfile(s_analysisWindowStart,&profile);
+                if(s_analysisCandidateValid)s_analysisWindow=s_analysisCandidateSelectPeriod;
+                else if(s_analysisActiveCueValid)s_analysisWindow=s_analysisActiveSelectPeriod;
+                else s_analysisWindow=profile.selectPeriodSamples;
+                if(s_analysisWindow<2205)s_analysisWindow=2205;
             }
         }
-        s_analysisShortLevel-=((int)recent[i]*(int)recent[i])>>9;
-        s_analysisShortLevel+=power>>9;
-        s_analysisLongLevel-=((int)oldest[i]*(int)oldest[i])>>12;
-        s_analysisLongLevel+=power>>12;
-        s_analysisLowFilter+=((float)sample-s_analysisLowFilter)*0.075f;
-        high=(float)sample-s_analysisLowFilter;
-        if(s_analysisShortLevel>999999&&
-           vib_level_above(s_analysisShortLevel,s_analysisLongLevel,
-                           s_analysisBestLevel,s_analysisBestBackground)){
-            s_analysisBestValid=1;
-            s_analysisBestTime=now;
-            s_analysisBestLevel=s_analysisShortLevel;
-            s_analysisBestBackground=s_analysisLongLevel>0?s_analysisLongLevel:1;
-            s_analysisBestLow=(float)fabs(s_analysisLowFilter);
-            s_analysisBestHigh=(float)fabs(high);
+        end=s_analysisWindowStart+s_analysisWindow-s_analysisSamplePosition;
+        if(end>128)end=128;
+        if(end<=(int)i)end=(int)i+1;
+        for(;i<(unsigned)end;i++){
+            int power=(int)samples[i]*(int)samples[i];
+            s_analysisShortLevel-=((int)recent[i]*(int)recent[i])>>9;
+            s_analysisShortLevel+=power>>9;
+            s_analysisLongLevel-=((int)oldest[i]*(int)oldest[i])>>12;
+            s_analysisLongLevel+=power>>12;
+            if(s_analysisShortLevel>999999 &&
+               vib_level_above(s_analysisShortLevel,s_analysisLongLevel,bestShort,bestLong)){
+                best=(int)i;
+                bestShort=s_analysisShortLevel;
+                bestLong=s_analysisLongLevel>0?s_analysisLongLevel:1;
+            }
+            ++s_analysisSamplePosition;
         }
-        ++s_analysisSamplePosition;
+        if(best>=0){
+            VibCourseProfile candidateProfile;
+            if(!s_analysisCandidateValid ||
+               vib_level_above(bestShort,bestLong,s_analysisCandidateLevel,s_analysisCandidateBackground)){
+                VibCourse_GetProfile(s_analysisSamplePosition-(int)(end-(unsigned)best),&candidateProfile);
+                s_analysisCandidateValid=true;
+                s_analysisCandidateTime=s_analysisSamplePosition-(int)(end-(unsigned)best);
+                s_analysisCandidateLevel=bestShort;
+                s_analysisCandidateBackground=bestLong;
+                s_analysisCandidatePeriod=candidateProfile.periodSamples;
+                s_analysisCandidateSelectPeriod=candidateProfile.selectPeriodSamples;
+            }
+        }
     }
 }
 
+/* The real game flushes pending cues as its delayed audio stream catches up.
+   The offline CD analyser has no further samples, so advance the peak picker
+   by two road periods to commit the final candidate deterministically. */
+static void vib_finish_analysis()
+{
+    int period=11025;
+    VibCourseProfile profile;
+    VibCourse_GetProfile(s_analysisSamplePosition,&profile);
+    period=profile.periodSamples;
+    if(s_analysisCandidateValid)period=s_analysisCandidatePeriod;
+    vib_end_analysis_window(s_analysisSamplePosition+2*period+2);
+    if(s_analysisCandidateValid){
+        s_analysisActiveCueValid=true;
+        s_analysisActiveTime=s_analysisCandidateTime;
+        s_analysisActiveLevel=s_analysisCandidateLevel;
+        s_analysisActiveBackground=s_analysisCandidateBackground;
+        s_analysisActivePeriod=s_analysisCandidatePeriod;
+        s_analysisCandidateValid=false;
+    }
+    if(s_analysisActiveCueValid)
+        vib_end_analysis_window(s_analysisActiveTime+2*s_analysisActivePeriod+2);
+}
+
+static void vib_reset_analysis_state()
+{
+    memset(s_analysisPending,0,sizeof(s_analysisPending));
+    memset(s_analysisHistory,0,sizeof(s_analysisHistory));
+    s_analysisPendingCount=0;s_analysisHistoryIndex=0;
+    s_analysisShortLevel=0;s_analysisLongLevel=0;
+    s_analysisSamplePosition=0;s_analysisWindowStart=0;s_analysisWindow=0;
+    s_analysisCandidateValid=false;s_analysisActiveCueValid=false;
+    s_analysisCandidateTime=0;s_analysisCandidateLevel=0;s_analysisCandidateBackground=1;
+    s_analysisCandidatePeriod=11025;s_analysisCandidateSelectPeriod=11025;
+    s_analysisActiveTime=0;s_analysisActiveLevel=0;s_analysisActiveBackground=1;
+    s_analysisActivePeriod=11025;s_analysisActiveSelectPeriod=11025;
+    s_analysisLastEventSample=-1000000;
+}
 static void vib_flush_analysis_samples()
 {
     if(s_analysisPendingCount){
@@ -431,7 +488,7 @@ static void vib_flush_analysis_samples()
         vib_process_analysis_block(s_analysisPending);
         s_analysisPendingCount=0;
     }
-    vib_end_analysis_window(s_analysisSamplePosition+s_analysisWindowSize);
+    vib_finish_analysis();
     if(s_analysisCandidateValid){
         if(s_analysisCurrentValid)vib_place_analysis_candidate();
         s_analysisCurrentValid=1;
@@ -468,6 +525,7 @@ void VibAudio_CancelAnalysis()
     }
     if(s_analysisBuffer){MmFreePhysicalMemory(0,s_analysisBuffer);s_analysisBuffer=NULL;}
     s_analysisActive=false;s_analysisComplete=false;s_analysisSuccess=false;
+    VibCourse_Reset(0,0);
     InterlockedExchange(&s_analysisStop,0);
     s_chartCount=0;s_chartTrack=0xFFFFFFFF;
     vib_reset_analysis_state();
@@ -481,6 +539,8 @@ bool VibAudio_BeginAnalysis(unsigned index)
     s_analysisBuffer=(BYTE *)MmAllocatePhysicalMemoryEx(0,VIB_AUDIO_BUFFER_BYTES,PAGE_READWRITE,0,0xFFFFFFFF,VIB_DMA_ALIGNMENT);
     if(!s_analysisBuffer)return false;
     s_analysisStart=track->start_lba;s_analysisLba=track->start_lba;s_analysisEnd=track->end_lba;
+    s_analysisCourseSeed=(unsigned)(track->start_lba*1664525u+track->end_lba*1013904223u+index*747796405u);
+    VibCourse_Reset(s_analysisCourseSeed,(int)((track->end_lba-track->start_lba)*588));
     vib_reset_analysis_state();
     s_chartCount=0;s_chartTrack=index;
     s_analysisActive=true;s_analysisComplete=false;s_analysisSuccess=false;
