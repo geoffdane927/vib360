@@ -22,10 +22,10 @@ The Xbox project includes:
 - Speed courses accelerate toward their course-specific target speeds and rank by fastest completion time; In Order plays the disc tracks sequentially and automatically hits the charted roads.
 - Controller vibration on misses, toggleable sound effects and vibration options, and a three-place high-score table per course retained for the running game session.
 - A deterministic demo course with an original generated 120-BPM music loop and synthesized hit/miss tones.
-- Audio-CD track selection and waveform-derived obstacle charts for the selected audio track.
+- Audio-CD track selection, PS1-structured onset analysis, and deterministic estimated FSL-style obstacle charts for the selected audio track.
 - Demo and CD playback clocks based on XAudio2 sample counts, with pause/resume.
 
-The CD course analyzer reads the selected track before playback on a dedicated worker thread and builds timed events from 22.05 kHz mono audio in 128-sample blocks, using short-term (3-block) versus background (31-block) power to locate onset peaks; low-/high-frequency energy at each peak selects a road type. Events are placed ahead of Vibri so each obstacle reaches the player on the corresponding music time. The onset peak picker uses the same general block-based approach visible in the public decompilation, but the road-pattern mapping is independently implemented because the original `system3.fsl` analysis script is not included. This is not a bit-for-bit reproduction of the original music-to-course pipeline.
+The CD course analyzer reads the selected track before playback on a dedicated worker thread and builds timed events from 22.05 kHz mono audio in 128-sample blocks. Its rolling short/long energy accumulators, strongest-peak selection per script window, 1.5x candidate replacement rule, and two-road-period cue delay follow the decompiled PS1 `OnsetModule` / `PeakPicker` control flow. Road types are no longer guessed from bass/treble energy: `custom_course.cpp` supplies twelve estimated difficulty tiers with fixed repeating patterns, cumulative weighted distributions, deterministic LCG selection, and per-track starting difficulty. The obstacle enum mapping and weighted-pick mechanics follow the documented FSL format. The actual retail `SYSTEM3.FSL` table values are not included, so periods, patterns, probabilities, speed curves, and random start selection are approximations rather than PS1-identical data. Analysis is completed before playback; the PS1's eight-second delayed stream is not reproduced.
 
 ## Audio-CD backend
 
@@ -49,7 +49,9 @@ The implementation follows the publicly available Xbox 360 optical-drive approac
 - `xbox360/VibRibbon360.vcxproj`: Microsoft Xbox 360 XDK project.
 - `xbox360/src/main.cpp`: native vector renderer and application loop.
 - `xbox360/src/game.cpp/.h`: gameplay state and rules.
-- `xbox360/src/audio_cd.cpp/.h`: CD-DA access, analysis, demo music, and XAudio2 streaming.
+- `xbox360/src/audio_cd.cpp/.h`: CD-DA access, PS1-structured onset analysis, demo music, and XAudio2 streaming.
+- `xbox360/src/custom_course.cpp/.h`: estimated FSL-style difficulty tiers, fixed patterns, and deterministic weighted obstacle selectors.
+- `xbox360/tools/test_custom_course.cpp`: standalone regression test for deterministic course selection and monotonic difficulty.
 - `xbox360/audio_cd/audio_toc.cpp/.h`: platform-independent TOC parser.
 - `xbox360/deploy-neighborhood.cmd`: post-build XEX copy using `xbcp`.
 
@@ -60,7 +62,7 @@ The project has not been built with the proprietary XDK in this environment and 
 - Replace the approximate character drawing with the original Vibri models and complete animation set; add the original ribbon/obstacle geometry. The model and animation formats are documented and the full `revib` decompilation provides code-level reference, but the actual model, animation, font, course, and `system3.fsl` data must be extracted from a user-supplied copy of the original game disc.
 - Recreate the original title/menu artwork and tutorial dialogue/art from authorized source material.
 - Add original built-in song courses and course data if legally supplied; they are not present in this public repository.
-- Improve the audio-to-obstacle analysis and difficulty mapping against reference gameplay; the current analyzer is an independent approximation.
+- Tune the estimated custom-CD FSL tables against reference PS1 gameplay; the onset/peak-picker logic is ported structurally, but the retail table values and eight-second playback delay are still missing.
 - Add the original voice samples and full original sound-effect set; current hit/miss tones are generated.
 - Complete drive removal/reinsert recovery and exhaustive audio underrun handling.
 - Finish the native XDK build configuration before beginning the hardware-debugging phase.
