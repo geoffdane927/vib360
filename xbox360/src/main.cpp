@@ -207,7 +207,8 @@ static void render()
         }
         if(g_game.selectedTrack==2){
             if(g_game.cdTrackCount){text("LEFT RIGHT CHOOSE TRACK",390,585,3,cyan);number(g_game.cdTrackIndex+1,buf);text("TRACK",535,625,3,white);text(buf,640,625,3,yellow);text("Y DIFFICULTY",800,625,3,pink);text(g_game.difficulty==0?"BRONZE":(g_game.difficulty==1?"SILVER":"GOLD"),1000,625,3,yellow);}
-            else text("INSERT AUDIO CD THEN PRESS A",380,585,3,pink);
+            else text(g_game.audioError==1?"NO AUDIO CD DETECTED":"INSERT AUDIO CD THEN PRESS A",380,585,3,pink);
+            if(g_game.audioError==2)text("CD READ FAILED",500,655,3,pink);
         }
         text("B BACK",550,675,3,pink);
     } else if(g_game.screen==VIB_SCREEN_TUTORIAL){
@@ -238,7 +239,7 @@ static void render()
         text("LB BLOCK  RB LOOP  X WAVE  DOWN PIT  BACK PAUSE",225,645,3,white);
         if(g_game.paused){text("PAUSED",540,300,8,yellow);text("BACK TO RESUME",475,385,3,white);}
     } else {
-        text("RUN COMPLETE",390,155,8,white);text("FINAL SCORE",460,295,4,cyan);
+        text(g_game.audioError==3?"DISC READ ERROR":"RUN COMPLETE",390,155,8,white);text("FINAL SCORE",460,295,4,cyan);
         number(g_game.score,buf);text(buf,560,350,7,yellow);
         text("BEST COMBO",465,455,4,pink);number(g_game.bestCombo,buf);text(buf,700,455,4,pink);
         text("A MENU   B TITLE",470,565,4,white);
