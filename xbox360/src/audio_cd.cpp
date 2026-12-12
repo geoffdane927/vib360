@@ -131,7 +131,7 @@ static bool vib_scsi(const UCHAR *cdb,ULONG cdbLength,void *data,ULONG bytes)
     NTSTATUS status;
     if(!s_drive||!s_deviceIo||!data||!bytes||cdbLength>16)return false;
     ZeroMemory(&request,sizeof(request));
-    request.length=sizeof(request);
+    request.length=(USHORT)((BYTE *)request.sense-(BYTE *)&request);
     request.cdbLength=(UCHAR)cdbLength;
     request.senseInfoLength=sizeof(request.sense);
     request.dataIn=VIB_SCSI_DATA_IN;
