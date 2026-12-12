@@ -6,8 +6,8 @@
 
 enum {
     VIB_IOCTL_SCSI_PASS_THROUGH_DIRECT = 0x0004D014,
-    VIB_NT_DEVICE_IO_CONTROL_FILE = 196, /* xboxkrnl NtDeviceIoControlFile */
-    VIB_NT_WAIT_FOR_SINGLE_OBJECT_EX = 234,
+    VIB_NT_DEVICE_IO_CONTROL_FILE = 217, /* Xbox 360 xboxkrnl NtDeviceIoControlFile */
+    VIB_NT_WAIT_FOR_SINGLE_OBJECT_EX = 253, /* Xbox 360 xboxkrnl NtWaitForSingleObjectEx */
     VIB_XAM_GET_MEDIA_INFO = 419,
     VIB_XAM_MEDIA_CD_AUDIO = 7,
     VIB_MMC_READ_TOC = 0x43,
