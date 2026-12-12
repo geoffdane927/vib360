@@ -2,6 +2,7 @@
 #include <string.h>
 #include <stdlib.h>
 #include "audio_cd.h"
+#include <math.h>
 
 static const float VIB_SCREEN_WIDTH = 1280.0f;
 static const float VIB_PLAYER_X = 260.0f;
@@ -34,6 +35,8 @@ void VibGame_ResetLevel(VibGame *g)
     g->distance = 0.0f;
     g->beatClock = 0.0f;
     g->beatIndex = 0;
+    g->lastAudioSector = -1;
+    g->lastAudioSpawn = -10.0f;
     g->beatPeriod = 0.5f;
     g->spawnClock = 1.2f;
     g->speed = 330.0f;
@@ -106,7 +109,7 @@ void VibGame_Update(VibGame *g, const XINPUT_GAMEPAD *pad, float dt)
     g->animationClock += dt;
 
     if (pressed(g, XINPUT_GAMEPAD_BACK)) {
-        if (g->screen == VIB_SCREEN_PLAY) g->paused = !g->paused;
+        if (g->screen == VIB_SCREEN_PLAY) { g->paused = !g->paused; if(g->audioMode){if(g->paused)VibAudio_Pause();else VibAudio_Resume();} }
         else if (g->screen == VIB_SCREEN_TITLE) g->running = false;
         else g->screen = VIB_SCREEN_TITLE;
     }
@@ -157,14 +160,29 @@ void VibGame_Update(VibGame *g, const XINPUT_GAMEPAD *pad, float dt)
         if (g->paused) break;
 
         if(g->audioMode){
+            float energy=0.0f,flux=0.0f,brightness=0.0f;
+            int sector;
             VibAudio_Update();
             if(!VibAudio_IsPlaying() && VibAudio_GetPositionSeconds()>0.0f){g->screen=VIB_SCREEN_RESULTS;break;}
             g->beatClock=VibAudio_GetPositionSeconds();
+            sector=(int)(g->beatClock*75.0f);
+            if(sector!=g->lastAudioSector){
+                g->lastAudioSector=sector;
+                if(VibAudio_GetFeatures(&energy,&flux,&brightness) && flux>0.018f && energy>0.025f && g->beatClock-g->lastAudioSpawn>0.34f){
+                    int type;
+                    if(energy>0.55f)type=VIB_OBS_BLOCK;
+                    else if(brightness>0.24f)type=VIB_OBS_WAVE;
+                    else if(energy<0.10f)type=VIB_OBS_PIT;
+                    else type=VIB_OBS_LOOP;
+                    if(energy>0.72f&&brightness>0.20f)type|=VIB_OBS_WAVE;
+                    spawn(g,type);g->lastAudioSpawn=g->beatClock;
+                }
+            }
         } else {
             g->beatClock += dt;
         }
         g->distance += g->speed * dt;
-        if ((g->audioMode ? (int)(g->beatClock/g->beatPeriod) : (int)(g->beatClock/g->beatPeriod)) > g->beatIndex) {
+        if (!g->audioMode && (int)(g->beatClock/g->beatPeriod) > g->beatIndex) {
             g->beatIndex=(int)(g->beatClock/g->beatPeriod);
             /* Deterministic musical phrase; the pattern repeats every 16 beats. */
             {
@@ -196,6 +214,7 @@ void VibGame_Update(VibGame *g, const XINPUT_GAMEPAD *pad, float dt)
         }
         if (g->distance > 18000.0f || (g->playerForm >= 3 && g->misses >= 4)) {
             g->screen = VIB_SCREEN_RESULTS;
+            if(g->audioMode)VibAudio_Stop();
             g->resultTimer = 0;
         }
         break;
