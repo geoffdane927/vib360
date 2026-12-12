@@ -30,8 +30,7 @@ struct VibGame {
     bool cdReady;
     bool audioMode;
     int beatIndex;
-    int lastAudioSector;
-    float lastAudioSpawn;
+    unsigned nextAudioEvent;
     int tutorialPage;
     int playerForm;
     int playerPose;
