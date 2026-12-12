@@ -283,7 +283,9 @@ static void render()
         text(g_game.audioError==3?"DISC READ ERROR":(g_game.gameOver?"GAME OVER":"RUN COMPLETE"),390,155,8,white);text("FINAL SCORE",460,295,4,cyan);
         number(g_game.score,buf);text(buf,560,350,7,yellow);
         text("BEST COMBO",465,455,4,pink);number(g_game.bestCombo,buf);text(buf,700,455,4,pink);
-        text("A MENU   B TITLE",470,565,4,white);
+        text("MISSES",465,510,3,cyan);number(g_game.misses,buf);text(buf,600,510,3,white);
+        text("RANK",760,510,3,cyan);text(g_game.misses==0?"S":(g_game.misses<4?"A":(g_game.misses<10?"B":"C")),850,510,4,yellow);
+        text("A MENU   B TITLE",470,585,4,white);
     }
     flushGeometry();
     g_device->EndScene();
