@@ -578,9 +578,11 @@ void VibGame_Update(VibGame *g, const XINPUT_GAMEPAD *pad, float dt)
         break;
     case VIB_SCREEN_RESULTS:
         ++g->resultTimer;
-        if (pressed(g, XINPUT_GAMEPAD_A) || pressed(g, XINPUT_GAMEPAD_START))
-            g->screen = VIB_SCREEN_MENU;
-        if (pressed(g, XINPUT_GAMEPAD_B)) g->screen = VIB_SCREEN_TITLE;
+        if (pressed(g, XINPUT_GAMEPAD_A) || pressed(g, XINPUT_GAMEPAD_START)){
+            start_course(g);
+            g->previousButtons=buttons;g->previousRoadButtons=roadDown;
+        }
+        if (pressed(g, XINPUT_GAMEPAD_B)) g->screen = VIB_SCREEN_MENU;
         break;
     }
 }
