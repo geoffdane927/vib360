@@ -236,22 +236,34 @@ static void render()
         {int road;float px=70.0f,py=ribbonY(px);for(road=1;road<=64;road++){float nx=70.0f+road*17.8f,ny=ribbonY(nx);line(px,py,nx,ny,cyan);px=nx;py=ny;}}
         draw_player();
     } else if(g_game.screen==VIB_SCREEN_MENU){
-        text("VIB RIBBON",490,110,8,white);
-        text("START GAME",420,280,5,g_game.selectedTrack==0?yellow:white);
-        text("TUTORIAL",420,370,5,g_game.selectedTrack==1?yellow:white);
-        text("PLAY AUDIO CD",420,460,5,g_game.selectedTrack==2?yellow:white);
-        text("UP DOWN SELECT - A CONFIRM",340,535,3,cyan);
-        if(g_game.selectedTrack==0){
-            text("DIFFICULTY",440,585,3,cyan);
-            text(g_game.difficulty==0?"BRONZE":(g_game.difficulty==1?"SILVER":"GOLD"),600,585,3,yellow);
-            text("LEFT RIGHT CHANGE",450,625,3,white);
+        static const char *courseNames[VIB_COURSE_COUNT]={
+            "BRONZE COURSE","SILVER COURSE","GOLD COURSE","ONE TRACK",
+            "ALL TRACKS","SPEED COURSE 1","SPEED COURSE 2","SPEED COURSE 3",
+            "IN ORDER - AUTO PLAY","TUTORIAL"
+        };
+        text("SELECT COURSE",460,75,6,white);
+        text("UP DOWN SELECT   A START   B BACK",385,120,2,white);
+        for(i=0;i<VIB_COURSE_COUNT;i++){
+            DWORD color=(i==g_game.selectedCourse)?yellow:white;
+            text(courseNames[i],390,155+i*43,3,color);
+            if(i==g_game.selectedCourse)line(350,172+i*43,370,172+i*43,color);
         }
-        if(g_game.selectedTrack==2){
-            if(g_game.cdTrackCount){text("LEFT RIGHT TRACK  -  X RESCAN",390,585,3,cyan);number(g_game.cdTrackIndex+1,buf);number((int)g_game.cdTrackCount,countbuf);text("TRACK",535,625,3,white);text(buf,640,625,3,yellow);text("OF",690,625,3,white);text(countbuf,725,625,3,yellow);text("Y DIFFICULTY",800,625,3,pink);text(g_game.difficulty==0?"BRONZE":(g_game.difficulty==1?"SILVER":"GOLD"),1000,625,3,yellow);}
-            else text(g_game.audioError==1?"NO AUDIO CD - X RESCAN":"INSERT AUDIO CD THEN PRESS A",380,585,3,pink);
-            if(g_game.audioError==2)text("CD READ FAILED",500,655,3,pink);
+        if(g_game.selectedCourse==VIB_COURSE_ONE_TRACK||
+           (g_game.selectedCourse>=VIB_COURSE_SPEED_1&&g_game.selectedCourse<=VIB_COURSE_SPEED_3)){
+            number(g_game.cdTrackIndex+1,buf);number((int)g_game.cdTrackCount,countbuf);
+            text("TRACK",390,610,3,cyan);text(buf,500,610,3,yellow);
+            text("OF",550,610,3,white);text(countbuf,590,610,3,yellow);
+            text("LEFT RIGHT CHOOSE TRACK - X RESCAN",330,650,3,cyan);
+        }else if(g_game.selectedCourse==VIB_COURSE_ALL_TRACKS||g_game.selectedCourse==VIB_COURSE_IN_ORDER){
+            number((int)g_game.cdTrackCount,countbuf);
+            text("ALL AUDIO TRACKS",430,610,3,cyan);text(countbuf,760,610,3,yellow);
+            text("X RESCAN DISC",510,650,3,cyan);
+        }else if(g_game.selectedCourse<=VIB_COURSE_GOLD){
+            text("USES CD TRACKS WHEN AVAILABLE - OTHERWISE DEMO MUSIC",210,620,3,cyan);
+            text("X RESCAN DISC",510,655,3,cyan);
         }
-        text("B BACK",550,675,3,pink);
+        if(g_game.selectedCourse>=VIB_COURSE_ONE_TRACK&&g_game.selectedCourse<=VIB_COURSE_IN_ORDER&&!g_game.cdReady)
+            text(g_game.audioError==2?"CD READ FAILED - X RESCAN":"INSERT AUDIO CD - X RESCAN",410,685,3,pink);
     } else if(g_game.screen==VIB_SCREEN_TUTORIAL){
         text("HOW TO PLAY",455,95,7,white);
         if(g_game.tutorialPage==0){text("VIBRI RUNS ALONG THE RIBBON",250,240,4,cyan);text("READ THE SHAPE AND PRESS ITS BUTTON",210,315,3,white);}
