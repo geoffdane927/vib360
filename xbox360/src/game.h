@@ -25,6 +25,7 @@ struct VibGame {
     int misses;
     int level;
     int selectedTrack;
+    int beatIndex;
     int tutorialPage;
     int playerPose;
     int playerJump;
