@@ -12,6 +12,7 @@ struct VibObstacle {
     float width;
     float height;
     float hitWindow;
+    float eventTimeSeconds;
     int type;
     int passed;
     unsigned pressed;
