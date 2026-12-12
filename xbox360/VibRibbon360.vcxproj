@@ -55,7 +55,7 @@
       <DeploymentFiles>$(RemotePath)=$(ImageXexOutput)</DeploymentFiles>
     </Deploy>
     <PostBuildEvent>
-      <Command>call "$(SolutionDir)xbox360\deploy-neighborhood.cmd" "$(ImageXexOutput)" "Hdd1:\VibRibbon360.xex"</Command>
+      <Command>call "$(SolutionDir)xbox360\deploy-neighborhood.cmd" "$(ImageXexOutput)" "Hdd1:\VibRibbon360.xex" "$(DefaultConsole)"</Command>
       <Message>Copy XEX to the default Xbox 360 Neighborhood console</Message>
     </PostBuildEvent>
   </ItemDefinitionGroup>
