@@ -18,7 +18,9 @@ The Xbox project includes:
 - A ribbon course with block, loop, wave, pit, and combined obstacles.
 - Xbox mappings: **LB/LT = block, RB/RT = loop, D-pad Up/Down = pit, Y/A = wave**. Combined obstacles accept their required actions sequentially within the timing window.
 - Approximately 0.2-second timing windows, early-press bonuses, single/double road scoring, a ten-hit chain bonus, Queen-form score doubling, 18-hit evolution, staged form degradation, and game-over after the final Worm stage.
-- Bronze, Silver, and Gold difficulty modes, plus controller vibration on misses.
+- Nine course modes: Bronze, Silver, Gold, One Track, All Tracks (shuffled), Speed Courses 1–3, and In Order (automatic play), plus the tutorial. Bronze/Silver/Gold use their corresponding pairs of CD tracks when available and fall back to generated demo music otherwise.
+- Speed courses accelerate toward their course-specific target speeds; the In Order course automatically clears the roads while playing the disc tracks in sequence.
+- Controller vibration on misses.
 - A deterministic demo course with an original generated 120-BPM music loop and synthesized hit/miss tones.
 - Audio-CD track selection and waveform-derived obstacle charts for the selected audio track.
 - Demo and CD playback clocks based on XAudio2 sample counts, with pause/resume.
@@ -57,9 +59,9 @@ The project has not been built with the proprietary XDK in this environment and 
 ## Remaining port work before hardware debugging
 
 - Replace the approximate character drawing with the complete Vibri animation set and improve the original ribbon/obstacle geometry.
-- Recreate the original title/menu flow, course selection, and tutorial dialogue/art from authorized source material.
+- Recreate the original title/menu artwork and tutorial dialogue/art from authorized source material.
 - Add original built-in song courses and course data if legally supplied; they are not present in this public repository.
-- Improve the audio-to-obstacle analysis and difficulty mapping against reference gameplay.
+- Improve the audio-to-obstacle analysis and difficulty mapping against reference gameplay; the current analyzer is an independent approximation.
 - Add the original voice samples and full original sound-effect set; current hit/miss tones are generated.
 - Complete drive removal/reinsert recovery and exhaustive audio underrun handling.
 - Finish the native XDK build configuration before beginning the hardware-debugging phase.
