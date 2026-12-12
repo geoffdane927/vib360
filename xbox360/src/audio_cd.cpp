@@ -365,17 +365,17 @@ bool VibAudio_PlayTrack(unsigned index)
     s_paused=0;
     for(i=0;i<VIB_AUDIO_BUFFER_COUNT;i++)InterlockedExchange(&s_buffers[i].free,1);
     InterlockedExchange(&s_audioError,0);
-    s_playing=1;
+    InterlockedExchange(&s_playing,1);
     InterlockedExchange(&s_workerStop,0);
     s_worker=CreateThread(NULL,0,(LPTHREAD_START_ROUTINE)vib_audio_worker,NULL,0,NULL);
-    if(!s_worker){s_playing=0;return false;}
+    if(!s_worker){InterlockedExchange(&s_playing,0);return false;}
     {
         DWORD waited=0;XAUDIO2_VOICE_STATE state;
         do {
             s_voice->GetState(&state,0);
             if(state.BuffersQueued>=3||s_nextLba>=s_endLba)break;
             Sleep(1);++waited;
-        } while(waited<2000&&s_playing);
+        } while(waited<2000&&InterlockedCompareExchange(&s_playing,0,0));
     }
     if(FAILED(s_voice->Start(0,0))){VibAudio_Stop();return false;}
     return true;
@@ -384,7 +384,7 @@ bool VibAudio_PlayTrack(unsigned index)
 static void vib_audio_pump()
 {
     unsigned i;
-    if(!s_playing||s_paused||!s_voice||!s_drive)return;
+    if(!InterlockedCompareExchange(&s_playing,0,0)||InterlockedCompareExchange(&s_paused,0,0)||!s_voice||!s_drive)return;
     for(i=0;i<VIB_AUDIO_BUFFER_COUNT&&s_nextLba<s_endLba;i++){
         VibAudioBuffer *b=&s_buffers[i];
         XAUDIO2_BUFFER audio;
@@ -395,7 +395,7 @@ static void vib_audio_pump()
         if(!vib_read_sectors(s_nextLba,sectors,b->data)){
             InterlockedExchange(&b->free,1);
             InterlockedExchange(&s_audioError,1);
-            s_playing=false;
+            InterlockedExchange(&s_playing,0);
             return;
         }
         b->firstLba=s_nextLba;
@@ -415,7 +415,7 @@ static void vib_audio_pump()
     if(s_nextLba>=s_endLba){
         XAUDIO2_VOICE_STATE state;
         s_voice->GetState(&state,0);
-        if(state.BuffersQueued==0)s_playing=false;
+        if(state.BuffersQueued==0)InterlockedExchange(&s_playing,0);
     }
 }
 
@@ -428,7 +428,7 @@ static DWORD WINAPI vib_audio_worker(LPVOID context)
     }
     return 0;
 }
-void VibAudio_Update(){if(!s_worker&&s_playing)vib_audio_pump();}
+void VibAudio_Update(){if(!s_worker&&InterlockedCompareExchange(&s_playing,0,0))vib_audio_pump();}
 void VibAudio_PlayEffect(bool success,unsigned combo)
 {
     XAUDIO2_BUFFER buffer;unsigned i;float frequency=success?(520.0f+(float)(combo%20)*18.0f):155.0f;
@@ -450,17 +450,17 @@ void VibAudio_Stop()
     vib_flush_voice();
 }
 void VibAudio_Pause(){
-    if(s_voice&&s_playing&&!s_paused){s_voice->Stop(0,0);InterlockedExchange(&s_paused,1);}
-    if(s_demoVoice&&s_demoPlaying&&!s_demoPaused){s_demoVoice->Stop(0,0);InterlockedExchange(&s_demoPaused,1);}
+    if(s_voice&&InterlockedCompareExchange(&s_playing,0,0)&&!InterlockedCompareExchange(&s_paused,0,0)){s_voice->Stop(0,0);InterlockedExchange(&s_paused,1);}
+    if(s_demoVoice&&InterlockedCompareExchange(&s_demoPlaying,0,0)&&!InterlockedCompareExchange(&s_demoPaused,0,0)){s_demoVoice->Stop(0,0);InterlockedExchange(&s_demoPaused,1);}
 }
 void VibAudio_Resume(){
-    if(s_voice&&s_playing&&s_paused){s_voice->Start(0,0);InterlockedExchange(&s_paused,0);}
-    if(s_demoVoice&&s_demoPlaying&&s_demoPaused){s_demoVoice->Start(0,0);InterlockedExchange(&s_demoPaused,0);}
+    if(s_voice&&InterlockedCompareExchange(&s_playing,0,0)&&InterlockedCompareExchange(&s_paused,0,0)){s_voice->Start(0,0);InterlockedExchange(&s_paused,0);}
+    if(s_demoVoice&&InterlockedCompareExchange(&s_demoPlaying,0,0)&&InterlockedCompareExchange(&s_demoPaused,0,0)){s_demoVoice->Start(0,0);InterlockedExchange(&s_demoPaused,0);}
 }
 
-bool VibAudio_IsPlaying(){return s_playing;}
-bool VibAudio_HasError(){return s_audioError!=0;}
-bool VibAudio_IsDemoPlaying(){return s_demoPlaying!=0;}
+bool VibAudio_IsPlaying(){return InterlockedCompareExchange(&s_playing,0,0)!=0;}
+bool VibAudio_HasError(){return InterlockedCompareExchange(&s_audioError,0,0)!=0;}
+bool VibAudio_IsDemoPlaying(){return InterlockedCompareExchange(&s_demoPlaying,0,0)!=0;}
 float VibAudio_GetDemoPositionSeconds(){XAUDIO2_VOICE_STATE state;if(!s_demoVoice)return 0.0f;s_demoVoice->GetState(&state,0);return (float)state.SamplesPlayed/44100.0f;}
 void VibAudio_StopDemoMusic()
 {
@@ -500,7 +500,7 @@ bool VibAudio_PlayDemoMusic()
     buffer.LoopBegin=0;buffer.LoopLength=DEMO_FRAMES;buffer.LoopCount=XAUDIO2_LOOP_INFINITE;
     if(FAILED(s_demoVoice->SubmitSourceBuffer(&buffer))){VibAudio_StopDemoMusic();return false;}
     if(FAILED(s_demoVoice->Start(0,0))){VibAudio_StopDemoMusic();return false;}
-    s_demoPlaying=1;s_demoPaused=0;return true;
+    InterlockedExchange(&s_demoPlaying,1);InterlockedExchange(&s_demoPaused,0);return true;
 }
 float VibAudio_GetPositionSeconds()
 {
