@@ -217,6 +217,7 @@ void VibGame_Update(VibGame *g, const XINPUT_GAMEPAD *pad, float dt)
                 else g->audioError=2;
             } else {
                 VibGame_ResetLevel(g);
+                g->previousButtons=buttons;g->previousRoadButtons=roadDown;
                 g->speed=300.0f+(float)g->difficulty*35.0f;
                 g->demoMusicMode=VibAudio_PlayDemoMusic();
                 g->screen = VIB_SCREEN_PLAY;
@@ -245,7 +246,7 @@ void VibGame_Update(VibGame *g, const XINPUT_GAMEPAD *pad, float dt)
         VibAudio_AnalyzeStep(16);
         if(VibAudio_AnalysisComplete()){
             if(VibAudio_AnalysisSucceeded()&&VibAudio_PlayTrack((unsigned)g->cdTrackIndex)){
-                VibGame_ResetLevel(g);g->speed=300.0f+(float)g->difficulty*35.0f;g->audioMode=true;g->screen=VIB_SCREEN_PLAY;
+                VibGame_ResetLevel(g);g->previousButtons=buttons;g->previousRoadButtons=roadDown;g->speed=300.0f+(float)g->difficulty*35.0f;g->audioMode=true;g->screen=VIB_SCREEN_PLAY;
             }else {g->audioError=2;g->screen=VIB_SCREEN_MENU;}
         }
         break;
