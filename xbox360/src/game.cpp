@@ -120,6 +120,7 @@ void VibGame_Update(VibGame *g, const XINPUT_GAMEPAD *pad, float dt)
             if(pressed(g,XINPUT_GAMEPAD_DPAD_LEFT))g->difficulty=(g->difficulty+2)%3;
             if(pressed(g,XINPUT_GAMEPAD_DPAD_RIGHT))g->difficulty=(g->difficulty+1)%3;
         }
+        if(g->selectedTrack==2 && pressed(g,XINPUT_GAMEPAD_Y))g->difficulty=(g->difficulty+1)%3;
         if(g->selectedTrack==2 && g->cdTrackCount){
             if(pressed(g,XINPUT_GAMEPAD_DPAD_LEFT))g->cdTrackIndex=(g->cdTrackIndex+(int)g->cdTrackCount-1)%(int)g->cdTrackCount;
             if(pressed(g,XINPUT_GAMEPAD_DPAD_RIGHT))g->cdTrackIndex=(g->cdTrackIndex+1)%(int)g->cdTrackCount;
@@ -145,6 +146,7 @@ void VibGame_Update(VibGame *g, const XINPUT_GAMEPAD *pad, float dt)
             ++g->tutorialPage;
             if (g->tutorialPage >= 4) {
                 VibGame_ResetLevel(g);
+                g->speed=300.0f+(float)g->difficulty*35.0f;
                 g->screen = VIB_SCREEN_PLAY;
             }
         }
@@ -158,7 +160,7 @@ void VibGame_Update(VibGame *g, const XINPUT_GAMEPAD *pad, float dt)
         VibAudio_AnalyzeStep(16);
         if(VibAudio_AnalysisComplete()){
             if(VibAudio_AnalysisSucceeded()&&VibAudio_PlayTrack((unsigned)g->cdTrackIndex)){
-                VibGame_ResetLevel(g);g->audioMode=true;g->screen=VIB_SCREEN_PLAY;
+                VibGame_ResetLevel(g);g->speed=300.0f+(float)g->difficulty*35.0f;g->audioMode=true;g->screen=VIB_SCREEN_PLAY;
             }else g->screen=VIB_SCREEN_MENU;
         }
         break;
@@ -212,6 +214,17 @@ void VibGame_Update(VibGame *g, const XINPUT_GAMEPAD *pad, float dt)
                     VIB_OBS_BLOCK|VIB_OBS_PIT, -1, VIB_OBS_LOOP|VIB_OBS_WAVE, -1, VIB_OBS_WAVE, VIB_OBS_BLOCK|VIB_OBS_LOOP, -1, VIB_OBS_PIT
                 };
                 int pattern = phrase[g->beatIndex & 15];
+                if(g->difficulty==0 && pattern>0 && (pattern&(pattern-1))){
+                    if(pattern&VIB_OBS_BLOCK)pattern=VIB_OBS_BLOCK;
+                    else if(pattern&VIB_OBS_LOOP)pattern=VIB_OBS_LOOP;
+                    else if(pattern&VIB_OBS_WAVE)pattern=VIB_OBS_WAVE;
+                    else pattern=VIB_OBS_PIT;
+                }
+                if(g->difficulty==2 && pattern>0 && !(pattern&(pattern-1)) && (g->beatIndex%3)==0){
+                    if(pattern==VIB_OBS_BLOCK)pattern|=VIB_OBS_LOOP;
+                    else if(pattern==VIB_OBS_LOOP)pattern|=VIB_OBS_WAVE;
+                    else pattern|=VIB_OBS_PIT;
+                }
                 if (pattern != -1 && g->distance > 350.0f)
                     spawn(g, pattern);
                 ++g->beatIndex;
