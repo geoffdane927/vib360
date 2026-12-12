@@ -269,6 +269,10 @@ static void render()
             text(courseNames[i],390,155+i*43,3,color);
             if(i==g_game.selectedCourse)line(350,172+i*43,370,172+i*43,color);
         }
+        if(g_game.selectedCourse<VIB_COURSE_TUTORIAL){
+            text("TOP SCORES",900,185,3,cyan);
+            for(i=0;i<3;i++){char rankText[4];rankText[0]=(char)('1'+i);rankText[1]=0;number(g_game.highScores[g_game.selectedCourse][i],buf);text(rankText,910,235+i*45,3,white);text(buf,970,235+i*45,3,yellow);}
+        }
         if(g_game.selectedCourse==VIB_COURSE_ONE_TRACK||
            (g_game.selectedCourse>=VIB_COURSE_SPEED_1&&g_game.selectedCourse<=VIB_COURSE_SPEED_3)){
             {const VibCdTrack *selected=VibAudio_GetTrack((unsigned)g_game.cdTrackIndex);
