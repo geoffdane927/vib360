@@ -235,13 +235,13 @@ bool VibAudio_Initialize()
     WAVEFORMATEX effectFormat;
     unsigned i;
     if(s_initialized)return true;
-    if(FAILED(XAudio2Create(&s_engine,0,XAUDIO2_DEFAULT_PROCESSOR)))return false;
-    if(FAILED(s_engine->CreateMasteringVoice(&s_master,2,44100,0,0,NULL)))return false;
+    if(FAILED(XAudio2Create(&s_engine,0,XAUDIO2_DEFAULT_PROCESSOR)))goto fail;
+    if(FAILED(s_engine->CreateMasteringVoice(&s_master,2,44100,0,0,NULL)))goto fail;
     for(i=0;i<VIB_AUDIO_BUFFER_COUNT;i++){
         s_buffers[i].data=(BYTE *)MmAllocatePhysicalMemoryEx(0,VIB_AUDIO_BUFFER_BYTES,
             PAGE_READWRITE,0,0xFFFFFFFF,VIB_DMA_ALIGNMENT);
         s_buffers[i].free=1;
-        if(!s_buffers[i].data)return false;
+        if(!s_buffers[i].data)goto fail;
     }
     s_deviceIo=NULL;s_waitForIo=NULL;
     if(XexGetModuleHandle("xboxkrnl.exe",&module)==0&&module){
@@ -259,6 +259,10 @@ bool VibAudio_Initialize()
     if(!s_effectPcm||FAILED(s_engine->CreateSourceVoice(&s_effectVoice,&effectFormat,0,XAUDIO2_DEFAULT_FREQ_RATIO,&s_callback,NULL,NULL)))s_effectVoice=NULL;
     s_initialized=true;
     return true;
+fail:
+    /* Release any engine, voice, and DMA buffers acquired before failure. */
+    VibAudio_Shutdown();
+    return false;
 }
 
 bool VibAudio_DiscPresent()
