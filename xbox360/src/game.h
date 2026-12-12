@@ -27,6 +27,7 @@ struct VibGame {
     int difficulty;
     int cdTrackIndex;
     unsigned cdTrackCount;
+    int audioError;
     bool cdReady;
     bool audioMode;
     bool demoMusicMode;
