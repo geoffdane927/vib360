@@ -278,44 +278,145 @@ const VibCdTrack *VibAudio_GetTrack(unsigned index)
     return NULL;
 }
 
-static void vib_analyze_sector(const SHORT *pcm,ULONG lba)
+static bool vib_level_above(int level,int background,int otherLevel,int otherBackground)
 {
-    double sum=0.0,lowSum=0.0,highSum=0.0;
-    float lowL=0.0f,lowR=0.0f;
-    ULONG frame;
-    float energy,flux,lowBand,highBand,brightness,time;
-    for(frame=0;frame<588;frame++){
-        SHORT left=pcm[frame*2],right=pcm[frame*2+1];
-        float highL,highR;
-        sum+=(double)left*left+(double)right*right;
-        lowL+=((float)left-lowL)*0.075f;
-        lowR+=((float)right-lowR)*0.075f;
-        highL=(float)left-lowL;highR=(float)right-lowR;
-        lowSum+=(double)lowL*lowL+(double)lowR*lowR;
-        highSum+=(double)highL*highL+(double)highR*highR;
-    }
-    energy=(float)sqrt(sum/(1176.0*1073741824.0));
-    lowBand=(float)sqrt(lowSum/(1176.0*1073741824.0));
-    highBand=(float)sqrt(highSum/(1176.0*1073741824.0));
-    brightness=highBand/(lowBand+highBand+0.0001f);
-    flux=energy>s_analysisPrevious?energy-s_analysisPrevious:0.0f;
-    time=(float)(lba-s_analysisStart)/75.0f;
-    /* CD sectors are only 13.3 ms long; use a lower onset threshold than
-       a whole-frame beat detector, while retaining a 300 ms spacing guard. */
-    if(flux>0.0045f&&energy>0.015f&&time-s_analysisLastEvent>0.30f&&s_chartCount<4096){
-        int type;
-        if(energy<0.10f)type=8;
-        else if(lowBand>highBand*1.25f)type=1;
-        else if(highBand>lowBand*1.15f)type=4;
-        else type=2;
-        if(flux>0.10f&&energy>0.42f&&brightness>0.34f)type|=8;
-        if(energy>0.70f&&brightness>0.20f&&lowBand>0.20f)type|=2;
-        s_chart[s_chartCount].timeSeconds=time;
-        s_chart[s_chartCount].obstacleType=type;
-        ++s_chartCount;s_analysisLastEvent=time;
-    }
-    s_analysisPrevious=energy;
+    return (long long)otherLevel*background<(long long)level*otherBackground;
 }
+
+static void vib_place_analysis_candidate()
+{
+    float low,high,time;
+    int type,ratio;
+    if(!s_analysisCurrentValid||s_chartCount>=4096)return;
+    time=(float)s_analysisCurrentTime/22050.0f;
+    if(s_analysisCurrentTime-s_analysisLastEventSample<5500)return;
+    low=s_analysisCurrentLow;high=s_analysisCurrentHigh;
+    if(low>high*1.25f)type=1;
+    else if(high>low*1.15f)type=4;
+    else type=2;
+    ratio=(s_analysisCurrentLevel*100)/(s_analysisCurrentBackground>0?s_analysisCurrentBackground:1);
+    if(ratio>280&&low>100.0f&&high>100.0f)type|=8;
+    s_chart[s_chartCount].timeSeconds=time;
+    s_chart[s_chartCount].obstacleType=type;
+    ++s_chartCount;
+    s_analysisLastEventSample=s_analysisCurrentTime;
+    s_analysisCurrentValid=0;
+}
+
+static void vib_end_analysis_window(int windowEnd)
+{
+    if(s_analysisBestValid){
+        if(s_analysisCandidateValid){
+            if(s_analysisBestTime-s_analysisCandidateTime>2*s_analysisPeriodSamples){
+                vib_place_analysis_candidate();
+                s_analysisCandidateValid=0;
+            }else if(vib_level_above(s_analysisBestLevel,s_analysisBestBackground,
+                                    (3*s_analysisCandidateLevel)/2,s_analysisCandidateBackground)){
+                s_analysisCandidateValid=0;
+            }
+        }
+        if(!s_analysisCandidateValid){
+            s_analysisCandidateValid=1;
+            s_analysisCandidateTime=s_analysisBestTime;
+            s_analysisCandidateLevel=s_analysisBestLevel;
+            s_analysisCandidateBackground=s_analysisBestBackground;
+            s_analysisCandidateLow=s_analysisBestLow;
+            s_analysisCandidateHigh=s_analysisBestHigh;
+        }
+    }
+    if(s_analysisCandidateValid&&windowEnd-s_analysisCandidateTime>2*s_analysisPeriodSamples){
+        s_analysisCurrentValid=1;
+        s_analysisCurrentTime=s_analysisCandidateTime;
+        s_analysisCurrentLevel=s_analysisCandidateLevel;
+        s_analysisCurrentBackground=s_analysisCandidateBackground;
+        s_analysisCurrentLow=s_analysisCandidateLow;
+        s_analysisCurrentHigh=s_analysisCandidateHigh;
+        s_analysisCandidateValid=0;
+        vib_place_analysis_candidate();
+    }
+    s_analysisBestValid=0;
+    s_analysisBestLevel=0;
+    s_analysisBestBackground=1;
+}
+
+static void vib_process_analysis_block(const SHORT *samples)
+{
+    unsigned i;
+    unsigned writeIndex=s_analysisHistoryIndex;
+    unsigned nextIndex=(writeIndex+1u)&31u;
+    unsigned recentIndex=(nextIndex+32u-4u)&31u;
+    SHORT *oldest=s_analysisHistory[nextIndex];
+    SHORT *recent=s_analysisHistory[recentIndex];
+    memcpy(s_analysisHistory[writeIndex],samples,128*sizeof(SHORT));
+    s_analysisHistoryIndex=nextIndex;
+    for(i=0;i<128;i++){
+        int sample=(int)samples[i];
+        int power=sample*sample;
+        int now=s_analysisSamplePosition;
+        float high;
+        if(now-s_analysisWindowStart>=s_analysisWindowSize){
+            s_analysisWindowStart+=s_analysisWindowSize;
+            vib_end_analysis_window(s_analysisWindowStart);
+            while(now-s_analysisWindowStart>=s_analysisWindowSize){
+                s_analysisWindowStart+=s_analysisWindowSize;
+                vib_end_analysis_window(s_analysisWindowStart);
+            }
+        }
+        s_analysisShortLevel-=((int)recent[i]*(int)recent[i])>>9;
+        s_analysisShortLevel+=power>>9;
+        s_analysisLongLevel-=((int)oldest[i]*(int)oldest[i])>>12;
+        s_analysisLongLevel+=power>>12;
+        s_analysisLowFilter+=((float)sample-s_analysisLowFilter)*0.075f;
+        high=(float)sample-s_analysisLowFilter;
+        if(s_analysisShortLevel>999999&&
+           vib_level_above(s_analysisShortLevel,s_analysisLongLevel,
+                           s_analysisBestLevel,s_analysisBestBackground)){
+            s_analysisBestValid=1;
+            s_analysisBestTime=now;
+            s_analysisBestLevel=s_analysisShortLevel;
+            s_analysisBestBackground=s_analysisLongLevel>0?s_analysisLongLevel:1;
+            s_analysisBestLow=(float)fabs(s_analysisLowFilter);
+            s_analysisBestHigh=(float)fabs(high);
+        }
+        ++s_analysisSamplePosition;
+    }
+}
+
+static void vib_flush_analysis_samples()
+{
+    if(s_analysisPendingCount){
+        unsigned i;
+        for(i=s_analysisPendingCount;i<128;i++)s_analysisPending[i]=0;
+        vib_process_analysis_block(s_analysisPending);
+        s_analysisPendingCount=0;
+    }
+    vib_end_analysis_window(s_analysisSamplePosition+s_analysisWindowSize);
+    if(s_analysisBestValid)vib_end_analysis_window(s_analysisSamplePosition+s_analysisWindowSize);
+    if(s_analysisCandidateValid){
+        s_analysisCurrentValid=1;
+        s_analysisCurrentTime=s_analysisCandidateTime;
+        s_analysisCurrentLevel=s_analysisCandidateLevel;
+        s_analysisCurrentBackground=s_analysisCandidateBackground;
+        s_analysisCurrentLow=s_analysisCandidateLow;
+        s_analysisCurrentHigh=s_analysisCandidateHigh;
+        s_analysisCandidateValid=0;
+    }
+    vib_place_analysis_candidate();
+}
+
+static void vib_reset_analysis_state()
+{
+    memset(s_analysisPending,0,sizeof(s_analysisPending));
+    memset(s_analysisHistory,0,sizeof(s_analysisHistory));
+    s_analysisPendingCount=0;s_analysisHistoryIndex=0;
+    s_analysisShortLevel=0;s_analysisLongLevel=0;
+    s_analysisSamplePosition=0;s_analysisWindowStart=0;
+    s_analysisBestValid=0;s_analysisBestTime=0;s_analysisBestLevel=0;s_analysisBestBackground=1;
+    s_analysisCandidateValid=0;s_analysisCandidateTime=0;s_analysisCandidateLevel=0;s_analysisCandidateBackground=1;
+    s_analysisCurrentValid=0;s_analysisCurrentTime=0;s_analysisCurrentLevel=0;s_analysisCurrentBackground=1;
+    s_analysisLastEventSample=-1000000;s_analysisLowFilter=0.0f;
+}
+
 void VibAudio_CancelAnalysis()
 {
     if(s_analysisBuffer){MmFreePhysicalMemory(0,s_analysisBuffer);s_analysisBuffer=NULL;}
