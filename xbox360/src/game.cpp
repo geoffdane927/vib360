@@ -328,7 +328,7 @@ void VibGame_Update(VibGame *g, const XINPUT_GAMEPAD *pad, float dt)
         if (pressed(g, XINPUT_GAMEPAD_A) || pressed(g, XINPUT_GAMEPAD_START) ||
             pressed(g, XINPUT_GAMEPAD_DPAD_RIGHT)) {
             ++g->tutorialPage;
-            if (g->tutorialPage >= 4) g->screen = VIB_SCREEN_MENU;
+            if (g->tutorialPage >= 5) g->screen = VIB_SCREEN_MENU;
         }
         if (pressed(g, XINPUT_GAMEPAD_B) || pressed(g, XINPUT_GAMEPAD_DPAD_LEFT)) {
             if (g->tutorialPage > 0) --g->tutorialPage;
