@@ -34,7 +34,7 @@ The game rescans the disc when starting a course. In the menu, use X to rescan m
 - The four single roads are block, pit, loop, and wave. Six combined roads are formed from pairs of those actions.
 - The input timing window is approximately 0.2 seconds either side of the obstacle's target point.
 - Pressing the correct road early can earn a press bonus. Up to two early presses are counted for the next road.
-- A single road is worth one base point; a combined road is worth three. A hit also adds the early-press bonus and a chain bonus, up to ten. Queen form doubles the hit score.
+- A single road is worth one base point; a combined road is worth three. A hit also adds the early-press bonus and a chain bonus, up to ten. Queen form doubles the hit score. The end-of-course form bonus is 30% in Queen, 20% in Rabbit, 15% in Frog, and 0% in Worm.
 - Vibri starts in Rabbit form. Eighteen consecutive successful hits evolve Rabbit/Frog/Worm upward toward Queen form. Queen form is lost immediately on a miss.
 - In Rabbit, Frog, and Worm forms, every three misses advance a stage; after the final Worm stage, another three misses end the run.
 - The controller vibrates on a miss. Hit and miss feedback sounds are synthesized by the Xbox backend.
