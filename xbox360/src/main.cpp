@@ -87,9 +87,9 @@ static void number(int value,char *out)
 }
 static void ShutdownVideo()
 {
-    if(g_pixelShader){g_pixelShader->Release();g_pixelShader=NULL;}
-    if(g_vertexShader){g_vertexShader->Release();g_vertexShader=NULL;}
-    if(g_vertexDecl){g_vertexDecl->Release();g_vertexDecl=NULL;}
+    if(g_pixelShader){D3DResource_Release((D3DResource *)g_pixelShader);g_pixelShader=NULL;}
+    if(g_vertexShader){D3DResource_Release((D3DResource *)g_vertexShader);g_vertexShader=NULL;}
+    if(g_vertexDecl){D3DResource_Release((D3DResource *)g_vertexDecl);g_vertexDecl=NULL;}
     if(g_device){g_device->Release();g_device=NULL;}
     if(g_d3d){g_d3d->Release();g_d3d=NULL;}
 }
@@ -113,9 +113,9 @@ static bool InitializeVideo()
     if(FAILED(g_device->CreateVertexDeclaration(elements,&g_vertexDecl)))goto fail;
     if(FAILED(g_device->CreateVertexShader(g_vibVertexShader,&g_vertexShader)))goto fail;
     if(FAILED(g_device->CreatePixelShader(g_vibPixelShader,&g_pixelShader)))goto fail;
-    if(FAILED(g_device->SetVertexDeclaration(g_vertexDecl)))goto fail;
-    if(FAILED(g_device->SetVertexShader(g_vertexShader)))goto fail;
-    if(FAILED(g_device->SetPixelShader(g_pixelShader)))goto fail;
+    g_device->SetVertexDeclaration(g_vertexDecl);
+    g_device->SetVertexShader(g_vertexShader);
+    g_device->SetPixelShader(g_pixelShader);
     g_device->SetRenderState(D3DRS_CULLMODE,D3DCULL_NONE);
     g_device->SetRenderState(D3DRS_ZENABLE,FALSE);
     g_device->SetRenderState(D3DRS_ALPHABLENDENABLE,FALSE);
