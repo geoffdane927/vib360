@@ -160,8 +160,13 @@ static bool vib_scsi(const UCHAR *cdb,ULONG cdbLength,void *data,ULONG bytes)
     /* The drive handle is opened for synchronous I/O. Some XDK builds
        nevertheless return STATUS_PENDING; use the completed I/O status
        block rather than treating STATUS_PENDING as a successful command. */
-    if(status==STATUS_PENDING&&s_waitForIo){
-        s_waitForIo(s_drive,FALSE,FALSE,NULL);
+    if(status==STATUS_PENDING){
+        NTSTATUS waitStatus;
+        /* STATUS_PENDING is not a completed transfer. If the wait export is
+           unavailable, fail rather than accepting the untouched request. */
+        if(!s_waitForIo)return false;
+        waitStatus=s_waitForIo(s_drive,FALSE,FALSE,NULL);
+        if(!NT_SUCCESS(waitStatus))return false;
         status=io.Status;
     }
     return NT_SUCCESS(status)&&request.scsiStatus==0&&request.transferBytes==bytes;
