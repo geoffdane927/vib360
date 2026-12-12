@@ -57,11 +57,6 @@ static unsigned vib_next_random(unsigned seed)
     return seed*1664525u+1013904223u;
 }
 
-static unsigned vib_random_below(unsigned seed,unsigned n)
-{
-    return (unsigned)(((unsigned long long)seed*(unsigned long long)n)>>32);
-}
-
 static unsigned vib_enum_to_mask(unsigned value)
 {
     static const unsigned masks[10]={
@@ -96,7 +91,7 @@ void VibCourse_GetProfile(int sampleTime,VibCourseProfile *profile)
     if(sampleTime<0)sampleTime=0;
     scaled=(unsigned long long)(unsigned)sampleTime*1000ull;
     progress=(unsigned)(scaled/s_totalSamples);
-    if(progress>999u)progress=999u;
+    if(progress>1000u)progress=1000u;
     tier=s_startTier+(progress*(11u-s_startTier))/1000u;
     if(tier>11u)tier=11u;
     profile->periodSamples=(s_segments[tier].periodMs*22050)/1000;
