@@ -7,6 +7,8 @@
 enum {
     VIB_IOCTL_SCSI_PASS_THROUGH_DIRECT = 0x0004D014,
     VIB_NT_DEVICE_IO_CONTROL_FILE = 0x0D9,
+    VIB_XAM_GET_MEDIA_INFO = 419,
+    VIB_XAM_MEDIA_CD_AUDIO = 7,
     VIB_MMC_READ_TOC = 0x43,
     VIB_MMC_READ_CD = 0xBE,
     VIB_SCSI_DATA_IN = 1,
@@ -27,6 +29,7 @@ typedef struct {
 
 typedef NTSTATUS (NTAPI *VibDeviceIoControl)(HANDLE,HANDLE,PVOID,PVOID,PIO_STATUS_BLOCK,
     ULONG,PVOID,ULONG,PVOID,ULONG);
+typedef ULONG (*VibGetMediaInfo)(PVOID,PVOID);
 
 struct VibAudioBuffer {
     BYTE *data;
@@ -219,6 +222,13 @@ bool VibAudio_Initialize()
 
 bool VibAudio_DiscPresent()
 {
+    HANDLE xam=NULL;void *mediaAddress=NULL;unsigned mediaType=0;
+    if(XexGetModuleHandle("xam.xex",&xam)==0&&xam&&XexGetProcedureAddress(xam,VIB_XAM_GET_MEDIA_INFO,&mediaAddress)==0&&mediaAddress){
+        ULONG mediaDetails[3]={0,0,0},titleDetails[5]={0,0,0,0,0};
+        if(((VibGetMediaInfo)mediaAddress)(mediaDetails,titleDetails)==0)
+            mediaType=((const BYTE *)mediaDetails)[3];
+    }
+    if(mediaType&&mediaType!=VIB_XAM_MEDIA_CD_AUDIO){s_discPresent=false;return false;}
     if(s_drive){NtClose(s_drive);s_drive=NULL;}
     if(!vib_open_drive()){s_discPresent=false;return false;}
     s_discPresent=vib_read_toc();
