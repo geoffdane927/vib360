@@ -232,7 +232,9 @@ bool VibAudio_DiscPresent()
         if(((VibGetMediaInfo)mediaAddress)(mediaDetails,titleDetails)==0)
             mediaType=((const BYTE *)mediaDetails)[3];
     }
-    if(mediaType&&mediaType!=VIB_XAM_MEDIA_CD_AUDIO)return false;
+    if(mediaType&&mediaType!=VIB_XAM_MEDIA_CD_AUDIO){
+        /* Do not reject here: a mixed-mode disc may be reported as data media but still contain audio tracks. */
+    }
     if(!vib_open_drive())return false;
     s_discPresent=vib_read_toc();
     if(!s_discPresent){NtClose(s_drive);s_drive=NULL;s_trackCount=0;s_toc.count=0;}
