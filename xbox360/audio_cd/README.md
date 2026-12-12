@@ -23,7 +23,7 @@ The game clock is derived from XAudio2's `SamplesPlayed` count at 44,100 sample 
 
 ## Music-to-course analysis
 
-The selected audio track is scanned in bounded chunks while the menu displays progress. For each sector the analyzer estimates RMS amplitude, positive energy change, and low-/high-frequency energy estimated with a one-pole low-pass filter. Those features select one of the four obstacle types or a two-shape combination. Each event is timestamped in the track and scheduled ahead of the player so the obstacle reaches Vibri at the intended music time.
+The selected audio track is scanned in bounded chunks while the menu displays progress. For each sector the analyzer estimates RMS amplitude, block-based onset peak detection on 22.05 kHz mono audio (128-sample blocks, short-term versus background power), with low-/high-frequency energy selecting road types. Those features select one of the four obstacle types or a two-shape combination. Each event is timestamped in the track and scheduled ahead of the player so the obstacle reaches Vibri at the intended music time.
 
 This is an original approximation of the game's music-driven course generation, not a claim to reproduce the original proprietary algorithm.
 
