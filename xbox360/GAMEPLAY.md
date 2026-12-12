@@ -17,14 +17,17 @@ This branch currently contains an independent Xbox 360 game loop and platform ba
 
 Shoulders and triggers are aliases, as are the two directions on the D-pad and the Y/A face buttons. A combined obstacle can be cleared by pressing its two required actions sequentially within the same timing window; they do not have to be on exactly the same frame.
 
-## Modes
+## Course modes
 
-- **Start Game**: a deterministic demo course with an original generated 120-BPM music loop for playing without a music CD.
+- **Bronze, Silver, Gold**: play the corresponding pair of audio-CD tracks when present; if those tracks are unavailable, use the generated demo music. The three modes progressively increase speed and road density.
+- **One Track**: play the selected audio-CD track.
+- **All Tracks**: play every audio-CD track in shuffled order.
+- **Speed Course 1, 2, 3**: play the selected track while the ribbon accelerates toward progressively higher target speeds.
+- **In Order**: automatically clear every road while playing all audio-CD tracks in their original order.
 - **Tutorial**: four pages introducing the ribbon, road controls, combined shapes, and Vibri's forms.
-- **Play Audio CD**: scans the inserted disc, lets the player select an audio track, derives a road chart from its audio, and plays the track while Vibri runs the course.
 
-Bronze, Silver, and Gold demo/course difficulty settings adjust speed and obstacle density.
-
+The game rescans the disc when starting a course. In the menu, use X to rescan manually; use left/right to choose a track in One Track and Speed Course modes.
+ 
 ## Gameplay rules
 
 - Vibri runs automatically along a single ribbon.
