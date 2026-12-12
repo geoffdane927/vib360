@@ -3,7 +3,7 @@
 #include <xtl.h>
 #include "audio_toc.h"
 
-typedef struct VibAudioEvent { float timeSeconds; int obstacleType; } VibAudioEvent;
+typedef struct VibAudioEvent { float timeSeconds; int obstacleType; float speedScale; } VibAudioEvent;
 
 bool VibAudio_Initialize();
 void VibAudio_Shutdown();
