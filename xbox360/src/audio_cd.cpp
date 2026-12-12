@@ -147,13 +147,9 @@ static bool vib_scsi(const UCHAR *cdb,ULONG cdbLength,void *data,ULONG bytes)
     /* The drive handle is opened for synchronous I/O. Some XDK builds
        nevertheless return STATUS_PENDING; use the completed I/O status
        block rather than treating STATUS_PENDING as a successful command. */
-    if(status==STATUS_PENDING){
-        HANDLE module=NULL;void *waitAddress=NULL;
-        if(XexGetModuleHandle("xboxkrnl.exe",&module)==0&&module&&
-           XexGetProcedureAddress(module,VIB_NT_WAIT_FOR_SINGLE_OBJECT_EX,&waitAddress)==0&&waitAddress){
-            ((VibWaitForSingleObjectEx)waitAddress)(s_drive,FALSE,FALSE,NULL);
-            status=io.Status;
-        }
+    if(status==STATUS_PENDING&&s_waitForIo){
+        s_waitForIo(s_drive,FALSE,FALSE,NULL);
+        status=io.Status;
     }
     return NT_SUCCESS(status)&&request.scsiStatus==0&&request.transferBytes==bytes;
 }
@@ -232,9 +228,13 @@ bool VibAudio_Initialize()
         if(!s_buffers[i].data)return false;
     }
     s_deviceIo=NULL;s_waitForIo=NULL;
-    if(XexGetModuleHandle("xboxkrnl.exe",&module)==0&&module&&
-       XexGetProcedureAddress(module,VIB_NT_DEVICE_IO_CONTROL_FILE,&address)==0&&address)
-        s_deviceIo=(VibDeviceIoControl)address;
+    if(XexGetModuleHandle("xboxkrnl.exe",&module)==0&&module){
+        if(XexGetProcedureAddress(module,VIB_NT_DEVICE_IO_CONTROL_FILE,&address)==0&&address)
+            s_deviceIo=(VibDeviceIoControl)address;
+        address=NULL;
+        if(XexGetProcedureAddress(module,VIB_NT_WAIT_FOR_SINGLE_OBJECT_EX,&address)==0&&address)
+            s_waitForIo=(VibWaitForSingleObjectEx)address;
+    }
     s_effectPcm=(SHORT *)MmAllocatePhysicalMemoryEx(0,4410*2*sizeof(SHORT),PAGE_READWRITE,0,0xFFFFFFFF,VIB_DMA_ALIGNMENT);
     s_effectSlot.data=(BYTE *)s_effectPcm;s_effectSlot.free=1;
     ZeroMemory(&effectFormat,sizeof(effectFormat));
