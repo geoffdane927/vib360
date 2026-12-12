@@ -2,6 +2,7 @@
 #include <xaudio2.h>
 #include <string.h>
 #include <math.h>
+#include <stdlib.h>
 
 enum {
     VIB_IOCTL_SCSI_PASS_THROUGH_DIRECT = 0x0004D014,
@@ -289,7 +290,7 @@ bool VibAudio_AnalyzeStep(unsigned maxSectors)
     s_analysisLba+=sectors;
     if(s_analysisLba>=s_analysisEnd){
         MmFreePhysicalMemory(0,s_analysisBuffer);s_analysisBuffer=NULL;
-        s_analysisActive=false;s_analysisComplete=true;s_analysisSuccess=s_chartCount>0;
+        s_analysisActive=false;s_analysisComplete=true;s_analysisSuccess=true;
         s_analysisTrack=NULL;
         return true;
     }
@@ -319,7 +320,7 @@ bool VibAudio_PlayTrack(unsigned index)
     unsigned i;
     if(!s_initialized||!s_discPresent)return false;
     if(!s_drive&&!vib_open_drive())return false;
-    if(s_chartTrack!=index||s_chartCount==0)if(!VibAudio_AnalyzeTrack(index))return false;
+    if(s_chartTrack!=index)if(!VibAudio_AnalyzeTrack(index))return false;
     track=VibAudio_GetTrack(index);
     if(!track||track->end_lba<=track->start_lba)return false;
     vib_flush_voice();
