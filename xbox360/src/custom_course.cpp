@@ -18,9 +18,9 @@ struct VibEstimatedSegment {
    a long sequence of these control/pattern segments; these twelve tiers
    approximate its gradual density increase and alternating pattern styles. */
 static const VibEstimatedSegment s_segments[12]={
-    {1050,900,1,0}, {1000,850,2,0}, {950,800,1,1}, {900,760,2,1},
-    {850,720,1,2}, {800,680,2,2}, {760,640,2,3}, {720,600,1,3},
-    {680,560,2,4}, {640,520,1,4}, {600,480,2,5}, {560,450,1,5}
+    {720,620,1,0}, {680,590,2,0}, {640,560,1,1}, {600,530,2,1},
+    {560,500,1,2}, {520,470,2,2}, {490,440,2,3}, {460,410,1,3},
+    {430,380,2,4}, {400,350,1,4}, {370,320,2,5}, {340,300,1,5}
 };
 
 /* Fixed patterns use the exact FSL obstacle-enum ordering. */
