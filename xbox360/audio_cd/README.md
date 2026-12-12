@@ -1,46 +1,48 @@
 # Xbox 360 audio-CD backend
 
-This directory is the first isolated piece of the Xbox 360 port. It deliberately does not modify the PS1 decompilation build.
+This directory contains the host-testable CD table-of-contents parser. The Xbox-specific drive, course-analysis, and playback implementation lives in `../src/audio_cd.cpp`.
 
-## Playback design
+## Hardware path
 
-The Xbox 360 drive can expose audio-CD tracks to a homebrew title. A recent, hardware-tested Xbox 360 project, [360DiscScan](https://github.com/belomaxorka/360DiscScan), demonstrates the important low-level path:
+The Xbox implementation:
 
-1. Query XAM media information and identify audio-CD media (media type 7).
-2. Open `\\Device\\CdRom0`.
-3. Send MMC `READ TOC` (SCSI opcode `0x43`) through `IOCTL_SCSI_PASS_THROUGH_DIRECT`.
-4. Parse the track descriptors and exclude data tracks.
-5. Read raw CD-DA sectors with MMC `READ CD` (opcode `0xBE`), using a DMA-aligned buffer.
+1. Opens `\\Device\\CdRom0`.
+2. Issues MMC `READ TOC` (SCSI opcode `0x43`) through `IOCTL_SCSI_PASS_THROUGH_DIRECT`.
+3. Parses the TOC and exposes only audio tracks, safely excluding data tracks on mixed-mode CDs.
+4. Reads raw CD-DA sectors with MMC `READ CD` (opcode `0xBE`).
+5. Streams the PCM to an XAudio2 source voice using four DMA-aligned buffers and a worker thread.
 
-This is a better foundation for Vib-Ribbon than relying on a PC-style CD audio mixer command. The title can stream the actual 2,352-byte CD-DA sectors from the disc into an Xbox audio source voice. CD-DA is 44.1 kHz, stereo, signed 16-bit PCM (1,176 stereo frames per sector). The stream must be converted/resampled as required by the console audio voice format; do not assume the drive's analog CD audio output is routed to the game.
+The low-level Xbox 360 drive technique is demonstrated by the public [360DiscScan](https://github.com/belomaxorka/360DiscScan) project. This repository has a separate implementation.
 
-## Timing model
+## Format and timing
 
-The game must use the disc's absolute sector position as its music clock. At 75 sectors/second, sector position gives a stable timeline independent of buffering. The backend should:
+CD-DA is 44.1 kHz, stereo, signed 16-bit PCM. A sector contains 2,352 bytes, or 588 stereo sample frames. The disc has 75 sectors per second.
 
-- retain each audio track's start and end LBA from the TOC;
-- queue a small number of aligned sector buffers to the audio voice;
-- track submitted and completed buffers, accounting for queued audio latency;
-- derive the current musical position from the playing buffer and sample offset;
-- pause/resume without losing the sector position;
-- stop cleanly on disc removal, read failure, or mixed-mode track boundaries.
+The game clock is derived from XAudio2's `SamplesPlayed` count at 44,100 sample frames per second. The TOC parser converts MSF addresses to LBAs and stores exclusive track end LBAs.
 
-The renderer/gameplay should receive a single monotonic CD clock in samples or sectors. It must not use wall-clock time while the audio stream is underrunning.
+## Music-to-course analysis
 
-## What is implemented here
+The selected audio track is scanned in bounded chunks while the menu displays progress. For each sector the analyzer estimates RMS amplitude, positive energy change, and a simple brightness measure based on adjacent-sample differences. Those features select one of the four obstacle types or a two-shape combination. Each event is timestamped in the track and scheduled ahead of the player so the obstacle reaches Vibri at the intended music time.
 
-- `audio_toc.c/.h`: platform-independent validation and parsing of a standard MSF-format READ TOC response into track start/end LBAs and audio/data classification.
-- `tests/test_audio_toc.c`: host-side parser tests.
+This is an original approximation of the game's music-driven course generation, not a claim to reproduce the original proprietary algorithm.
 
-## Not implemented or verified yet
+## Current implementation and verification status
 
-- Xbox kernel SCSI pass-through and DMA buffer allocation.
-- XAM media detection and hot-removal handling.
-- XAudio2 streaming voice, buffer callbacks, resampling and volume control.
-- End-to-end audio/gameplay synchronization on a physical Xbox 360.
+Implemented in source:
 
-Those pieces require the XDK headers/libraries and testing on the user's RGH/JTAG console. A passing host parser test is not proof of drive playback. The project must not report CD support as complete until an actual audio CD plays through the console's game audio path and the gameplay clock is verified against it.
+- TOC parsing and audio/data track classification.
+- Xbox kernel SCSI pass-through for READ TOC and READ CD.
+- Aligned raw-sector buffers.
+- Incremental track analysis with progress reporting.
+- XAudio2 PCM source voice and background streaming worker.
+- Track selection, start/stop, pause/resume, and sample-based playback position.
+- Audio-derived obstacle chart consumed by the game loop.
 
-## Reference implementation
+Not yet verified:
 
-The low-level Xbox 360 optical-drive technique above was independently confirmed against the public [360DiscScan source](https://github.com/belomaxorka/360DiscScan), especially `src/audio_cd.c` and `src/audio_toc.c`. That project is MIT-licensed; this directory is a separate implementation and does not copy its source files.
+- Successful READ TOC / READ CD operations on a physical Xbox 360 DVD drive.
+- XAudio2 CD-DA output on RGH/JTAG hardware.
+- Real-time queue stability, underrun recovery, and disc removal/reinsert behavior.
+- Timing accuracy against reference gameplay.
+
+A host parser test does not validate the optical-drive or XAudio2 path. The hardware path must be tested on the user's console after the native XDK project is built.
