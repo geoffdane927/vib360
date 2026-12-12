@@ -77,6 +77,10 @@ static void miss(VibGame *g)
 {
     g->misses++;
     g->combo = 0;
+    if(g->playerForm==1)g->playerForm=0;
+    else if(g->playerForm==0)g->playerForm=2;
+    else if(g->playerForm==2)g->playerForm=3;
+    else g->screen=VIB_SCREEN_RESULTS;
 }
 
 static void judge(VibGame *g, VibObstacle *o)
@@ -94,7 +98,6 @@ static void judge(VibGame *g, VibObstacle *o)
         if (g->combo > g->bestCombo) g->bestCombo = g->combo;
     } else {
         miss(g);
-        if (g->playerForm < 3) g->playerForm++;
     }
     o->passed = 1;
 }
@@ -205,15 +208,16 @@ void VibGame_Update(VibGame *g, const XINPUT_GAMEPAD *pad, float dt)
                     o->x >= VIB_PLAYER_X - o->hitWindow && g->pressed)
                     judge(g, o);
                 else if (!o->passed && o->x < VIB_PLAYER_X - o->hitWindow) {
-                    miss(g); if (g->playerForm < 3) g->playerForm++; o->passed = 1;
+                    miss(g); o->passed = 1;
                 }
             }
             for (i = g->obstacleCount - 1; i >= 0; --i)
                 if (g->obstacles[i].x + g->obstacles[i].width < 0.0f)
                     remove_obstacle(g, i);
         }
-        if (g->distance > 18000.0f || (g->playerForm >= 3 && g->misses >= 4)) {
+        if (g->screen == VIB_SCREEN_PLAY && g->distance > 18000.0f)
             g->screen = VIB_SCREEN_RESULTS;
+        if (g->screen == VIB_SCREEN_RESULTS) {
             if(g->audioMode)VibAudio_Stop();
             g->resultTimer = 0;
         }
