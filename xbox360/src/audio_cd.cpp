@@ -170,7 +170,7 @@ bool VibAudio_Initialize()
     WAVEFORMATEX format;
     unsigned i;
     if(s_initialized)return true;
-    if(!XAudio2Create(&s_engine,0,XAUDIO2_DEFAULT_PROCESSOR))return false;
+    if(FAILED(XAudio2Create(&s_engine,0,XAUDIO2_DEFAULT_PROCESSOR)))return false;
     if(FAILED(s_engine->CreateMasteringVoice(&s_master,2,44100,0,0,NULL)))return false;
     for(i=0;i<VIB_AUDIO_BUFFER_COUNT;i++){
         s_buffers[i].data=(BYTE *)MmAllocatePhysicalMemoryEx(0,VIB_AUDIO_BUFFER_BYTES,
