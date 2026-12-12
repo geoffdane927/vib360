@@ -116,6 +116,10 @@ void VibGame_Update(VibGame *g, const XINPUT_GAMEPAD *pad, float dt)
     case VIB_SCREEN_MENU:
         if (pressed(g, XINPUT_GAMEPAD_DPAD_UP)) g->selectedTrack=(g->selectedTrack+2)%3;
         if (pressed(g, XINPUT_GAMEPAD_DPAD_DOWN)) g->selectedTrack=(g->selectedTrack+1)%3;
+        if(g->selectedTrack==0){
+            if(pressed(g,XINPUT_GAMEPAD_DPAD_LEFT))g->difficulty=(g->difficulty+2)%3;
+            if(pressed(g,XINPUT_GAMEPAD_DPAD_RIGHT))g->difficulty=(g->difficulty+1)%3;
+        }
         if(g->selectedTrack==2 && g->cdTrackCount){
             if(pressed(g,XINPUT_GAMEPAD_DPAD_LEFT))g->cdTrackIndex=(g->cdTrackIndex+(int)g->cdTrackCount-1)%(int)g->cdTrackCount;
             if(pressed(g,XINPUT_GAMEPAD_DPAD_RIGHT))g->cdTrackIndex=(g->cdTrackIndex+1)%(int)g->cdTrackCount;
@@ -129,6 +133,7 @@ void VibGame_Update(VibGame *g, const XINPUT_GAMEPAD *pad, float dt)
                 if(g->cdReady && VibAudio_BeginAnalysis((unsigned)g->cdTrackIndex))g->screen=VIB_SCREEN_ANALYZING;
             } else {
                 VibGame_ResetLevel(g);
+                g->speed=300.0f+(float)g->difficulty*35.0f;
                 g->screen = VIB_SCREEN_PLAY;
             }
         }
@@ -161,7 +166,7 @@ void VibGame_Update(VibGame *g, const XINPUT_GAMEPAD *pad, float dt)
         if (g->paused) break;
 
         if(g->audioMode){
-            const float lead=3.10f;
+            const float lead=(1280.0f-VIB_PLAYER_X)/g->speed;
             const VibAudioEvent *event;
             VibAudio_Update();
             if(!VibAudio_IsPlaying() && VibAudio_GetPositionSeconds()>0.0f){VibAudio_Stop();g->screen=VIB_SCREEN_RESULTS;break;}
@@ -172,9 +177,25 @@ void VibGame_Update(VibGame *g, const XINPUT_GAMEPAD *pad, float dt)
                 if(!event)break;
                 remaining=event->timeSeconds-g->beatClock;
                 if(remaining>lead)break;
-                if(g->obstacleCount<32){
-                    spawn(g,event->obstacleType);
-                    g->obstacles[g->obstacleCount-1].x=VIB_PLAYER_X+g->speed*remaining;
+                {
+                    int type=event->obstacleType;
+                    unsigned ordinal=g->nextAudioEvent;
+                    if(g->difficulty==0 && (ordinal%4)==0){++g->nextAudioEvent;continue;}
+                    if(g->difficulty==0 && (type&(type-1))){
+                        if(type&VIB_OBS_BLOCK)type=VIB_OBS_BLOCK;
+                        else if(type&VIB_OBS_LOOP)type=VIB_OBS_LOOP;
+                        else if(type&VIB_OBS_WAVE)type=VIB_OBS_WAVE;
+                        else type=VIB_OBS_PIT;
+                    }
+                    if(g->difficulty==2 && !(type&(type-1)) && (ordinal%3)==0){
+                        if(type==VIB_OBS_BLOCK)type|=VIB_OBS_LOOP;
+                        else if(type==VIB_OBS_LOOP)type|=VIB_OBS_WAVE;
+                        else type|=VIB_OBS_PIT;
+                    }
+                    if(g->obstacleCount<32){
+                        spawn(g,type);
+                        g->obstacles[g->obstacleCount-1].x=VIB_PLAYER_X+g->speed*remaining;
+                    }
                 }
                 ++g->nextAudioEvent;
             }
