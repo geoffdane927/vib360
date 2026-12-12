@@ -133,7 +133,7 @@ void VibGame_Update(VibGame *g, const XINPUT_GAMEPAD *pad, float dt)
                 g->tutorialPage = 0;
                 g->screen = VIB_SCREEN_TUTORIAL;
             } else if(g->selectedTrack==2) {
-                if(!g->cdReady) VibGame_SetAudioDisc(g,VibAudio_DiscPresent(),VibAudio_GetTrackCount());
+                VibGame_SetAudioDisc(g,VibAudio_DiscPresent(),VibAudio_GetTrackCount());
                 if(g->cdReady && VibAudio_BeginAnalysis((unsigned)g->cdTrackIndex))g->screen=VIB_SCREEN_ANALYZING;
             } else {
                 VibGame_ResetLevel(g);
