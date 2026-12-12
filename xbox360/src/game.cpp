@@ -218,7 +218,13 @@ static void judge(VibGame *g, VibObstacle *o)
     g->pressCount=0;g->pressBonus=0;
     ++g->chain;if(g->chain>10)g->chain=10;
     if(g->chain>g->bestCombo)g->bestCombo=g->chain;
-    if(form!=0){
+    if(g->speedCourse&&g->speedPoints>0){
+        float progress=(float)g->score/(float)g->speedPoints;
+        if(progress>1.0f)progress=1.0f;
+        if(progress<0.0f)progress=0.0f;
+        g->speed=120.0f*(g->speedMin+(g->speedMax-g->speedMin)*sqrtf(progress));
+    }
+    if(!g->courseAuto&&!g->speedCourse&&form!=0){
         ++g->combo;
         if(g->combo>=18){
             --form;g->level=form*3;g->playerForm=form;
