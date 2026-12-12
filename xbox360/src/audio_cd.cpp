@@ -70,6 +70,12 @@ static bool s_discPresent=false;
 static VibAudioEvent s_chart[4096];
 static unsigned s_chartCount=0;
 static unsigned s_chartTrack=0xFFFFFFFF;
+static BYTE *s_analysisBuffer=NULL;
+static const VibCdTrack *s_analysisTrack=NULL;
+static ULONG s_analysisLba=0,s_analysisStart=0,s_analysisEnd=0;
+static float s_analysisPrevious=0.0f,s_analysisLastEvent=-10.0f;
+static unsigned s_analysisTrackIndex=0;
+static bool s_analysisActive=false,s_analysisComplete=false,s_analysisSuccess=false;
 
 static DWORD WINAPI vib_audio_worker(LPVOID context);
 
@@ -217,54 +223,91 @@ const VibCdTrack *VibAudio_GetTrack(unsigned index)
     return NULL;
 }
 
-bool VibAudio_AnalyzeTrack(unsigned index)
+static void vib_analyze_sector(const SHORT *pcm,ULONG lba)
+{
+    double sum=0.0,edge=0.0;SHORT pl=0,pr=0;ULONG frame;
+    float energy,flux,brightness,time;
+    for(frame=0;frame<588;frame++){
+        SHORT left=pcm[frame*2],right=pcm[frame*2+1];
+        sum+=(double)left*left+(double)right*right;
+        if(frame)edge+=(double)abs((int)left-(int)pl)+(double)abs((int)right-(int)pr);
+        pl=left;pr=right;
+    }
+    energy=(float)sqrt(sum/(1176.0*1073741824.0));
+    flux=energy>s_analysisPrevious?energy-s_analysisPrevious:0.0f;
+    brightness=(float)(edge/(1174.0*65536.0));
+    time=(float)(lba-s_analysisStart)/75.0f;
+    if(flux>0.012f&&energy>0.018f&&time-s_analysisLastEvent>0.30f&&s_chartCount<4096){
+        int type;
+        if(energy>0.55f)type=1;
+        else if(brightness>0.22f)type=4;
+        else if(energy<0.10f)type=8;
+        else type=2;
+        if(energy>0.72f&&brightness>0.18f)type|=4;
+        if(flux>0.10f&&energy>0.42f)type|=8;
+        s_chart[s_chartCount].timeSeconds=time;
+        s_chart[s_chartCount].obstacleType=type;
+        ++s_chartCount;s_analysisLastEvent=time;
+    }
+    s_analysisPrevious=energy;
+}
+
+void VibAudio_CancelAnalysis()
+{
+    if(s_analysisBuffer){MmFreePhysicalMemory(0,s_analysisBuffer);s_analysisBuffer=NULL;}
+    s_analysisActive=false;s_analysisComplete=false;s_analysisSuccess=false;s_analysisTrack=NULL;
+    s_chartCount=0;s_chartTrack=0xFFFFFFFF;
+}
+bool VibAudio_BeginAnalysis(unsigned index)
 {
     const VibCdTrack *track=VibAudio_GetTrack(index);
-    BYTE *buffer;
-    ULONG lba;
-    float previous=0.0f,lastEvent=-10.0f;
+    VibAudio_CancelAnalysis();
     if(!s_initialized||!s_discPresent||!track)return false;
     if(!s_drive&&!vib_open_drive())return false;
-    buffer=(BYTE *)MmAllocatePhysicalMemoryEx(0,VIB_AUDIO_BUFFER_BYTES,PAGE_READWRITE,0,0xFFFFFFFF,VIB_DMA_ALIGNMENT);
-    if(!buffer)return false;
+    s_analysisBuffer=(BYTE *)MmAllocatePhysicalMemoryEx(0,VIB_AUDIO_BUFFER_BYTES,PAGE_READWRITE,0,0xFFFFFFFF,VIB_DMA_ALIGNMENT);
+    if(!s_analysisBuffer)return false;
+    s_analysisTrack=track;s_analysisTrackIndex=index;
+    s_analysisStart=track->start_lba;s_analysisLba=track->start_lba;s_analysisEnd=track->end_lba;
+    s_analysisPrevious=0.0f;s_analysisLastEvent=-10.0f;
     s_chartCount=0;s_chartTrack=index;
-    for(lba=track->start_lba;lba<track->end_lba;){
-        ULONG sectors=track->end_lba-lba;
-        ULONG sector;
-        if(sectors>VIB_SECTORS_PER_BUFFER)sectors=VIB_SECTORS_PER_BUFFER;
-        if(!vib_read_sectors(lba,sectors,buffer)){MmFreePhysicalMemory(0,buffer);s_chartCount=0;return false;}
-        for(sector=0;sector<sectors;sector++){
-            const SHORT *pcm=(const SHORT *)(buffer+sector*VIB_CD_SECTOR_BYTES);
-            double sum=0.0,edge=0.0;SHORT pl=0,pr=0;ULONG frame;
-            float energy,flux,brightness,time;
-            for(frame=0;frame<588;frame++){
-                SHORT left=pcm[frame*2],right=pcm[frame*2+1];
-                sum+=(double)left*left+(double)right*right;
-                if(frame)edge+=(double)abs((int)left-(int)pl)+(double)abs((int)right-(int)pr);
-                pl=left;pr=right;
-            }
-            energy=(float)sqrt(sum/(1176.0*1073741824.0));
-            flux=energy>previous?energy-previous:0.0f;
-            brightness=(float)(edge/(1174.0*65536.0));
-            time=(float)(lba+sector-track->start_lba)/75.0f;
-            if(flux>0.012f&&energy>0.018f&&time-lastEvent>0.30f&&s_chartCount<4096){
-                int type;
-                if(energy>0.55f)type=1;
-                else if(brightness>0.22f)type=4;
-                else if(energy<0.10f)type=8;
-                else type=2;
-                if(energy>0.72f&&brightness>0.18f)type|=4;
-                if(flux>0.10f&&energy>0.42f)type|=8;
-                s_chart[s_chartCount].timeSeconds=time;
-                s_chart[s_chartCount].obstacleType=type;
-                ++s_chartCount;lastEvent=time;
-            }
-            previous=energy;
-        }
-        lba+=sectors;
+    s_analysisActive=true;s_analysisComplete=false;s_analysisSuccess=false;
+    return true;
+}
+bool VibAudio_AnalyzeStep(unsigned maxSectors)
+{
+    ULONG sectors,sector;
+    if(!s_analysisActive)return s_analysisComplete;
+    if(maxSectors==0)return false;
+    if(maxSectors>VIB_SECTORS_PER_BUFFER)maxSectors=VIB_SECTORS_PER_BUFFER;
+    sectors=s_analysisEnd-s_analysisLba;
+    if(sectors>maxSectors)sectors=maxSectors;
+    if(sectors&&!vib_read_sectors(s_analysisLba,sectors,s_analysisBuffer)){
+        VibAudio_CancelAnalysis();s_analysisComplete=true;return true;
     }
-    MmFreePhysicalMemory(0,buffer);
-    return s_chartCount>0;
+    for(sector=0;sector<sectors;sector++)
+        vib_analyze_sector((const SHORT *)(s_analysisBuffer+sector*VIB_CD_SECTOR_BYTES),s_analysisLba+sector);
+    s_analysisLba+=sectors;
+    if(s_analysisLba>=s_analysisEnd){
+        MmFreePhysicalMemory(0,s_analysisBuffer);s_analysisBuffer=NULL;
+        s_analysisActive=false;s_analysisComplete=true;s_analysisSuccess=s_chartCount>0;
+        s_analysisTrack=NULL;
+        return true;
+    }
+    return false;
+}
+bool VibAudio_AnalysisComplete(){return s_analysisComplete;}
+bool VibAudio_AnalysisSucceeded(){return s_analysisComplete&&s_analysisSuccess;}
+float VibAudio_AnalysisProgress()
+{
+    ULONG total=s_analysisEnd-s_analysisStart;
+    if(!total)return 0.0f;
+    return (float)(s_analysisLba-s_analysisStart)/(float)total;
+}
+bool VibAudio_AnalyzeTrack(unsigned index)
+{
+    if(!VibAudio_BeginAnalysis(index))return false;
+    while(!VibAudio_AnalyzeStep(VIB_SECTORS_PER_BUFFER)){}
+    return VibAudio_AnalysisSucceeded();
 }
 unsigned VibAudio_GetEventCount(){return s_chartCount;}
 const VibAudioEvent *VibAudio_GetEvent(unsigned index){return index<s_chartCount?&s_chart[index]:NULL;}
@@ -383,6 +426,7 @@ float VibAudio_GetDurationSeconds()
 void VibAudio_Shutdown()
 {
     unsigned i;
+    VibAudio_CancelAnalysis();
     VibAudio_Stop();
     if(s_drive){NtClose(s_drive);s_drive=NULL;}
     if(s_master){s_master->DestroyVoice();s_master=NULL;}
