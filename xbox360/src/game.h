@@ -25,6 +25,10 @@ struct VibGame {
     int misses;
     int level;
     int selectedTrack;
+    int cdTrackIndex;
+    unsigned cdTrackCount;
+    bool cdReady;
+    bool audioMode;
     int beatIndex;
     int tutorialPage;
     int playerForm;
@@ -49,5 +53,6 @@ struct VibGame {
 void VibGame_Init(VibGame *game);
 void VibGame_Update(VibGame *game, const XINPUT_GAMEPAD *pad, float dt);
 void VibGame_ResetLevel(VibGame *game);
+void VibGame_SetAudioDisc(VibGame *game, bool ready, unsigned tracks);
 
 #endif
