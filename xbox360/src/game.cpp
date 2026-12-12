@@ -495,6 +495,39 @@ void VibGame_Update(VibGame *g, const XINPUT_GAMEPAD *pad, float dt)
                 }
                 ++g->nextAudioEvent;
             }
+            /* A very quiet or heavily compressed track can legitimately
+               produce no detector peaks. Keep that track playable with a
+               tempo fallback instead of presenting an empty course. */
+            if(VibAudio_GetEventCount()==0){
+                static const int fallbackPhrase[16]={
+                    -1,VIB_OBS_BLOCK,-1,VIB_OBS_WAVE,VIB_OBS_LOOP,-1,VIB_OBS_PIT,-1,
+                    VIB_OBS_BLOCK|VIB_OBS_PIT,-1,VIB_OBS_LOOP|VIB_OBS_WAVE,-1,VIB_OBS_WAVE,VIB_OBS_BLOCK|VIB_OBS_LOOP,-1,VIB_OBS_PIT
+                };
+                float duration=VibAudio_GetDurationSeconds();
+                while((float)g->nextAudioEvent*g->beatPeriod<=g->beatClock+lead&&
+                      (float)g->nextAudioEvent*g->beatPeriod<duration){
+                    unsigned ordinal=g->nextAudioEvent;
+                    int type=fallbackPhrase[ordinal&15];
+                    if(g->difficulty==0&&(ordinal%4)==0)type=-1;
+                    if(g->difficulty==0&&type>0&&(type&(type-1))){
+                        if(type&VIB_OBS_BLOCK)type=VIB_OBS_BLOCK;
+                        else if(type&VIB_OBS_LOOP)type=VIB_OBS_LOOP;
+                        else if(type&VIB_OBS_WAVE)type=VIB_OBS_WAVE;
+                        else type=VIB_OBS_PIT;
+                    }
+                    if(g->difficulty==2&&type>0&&!(type&(type-1))&&(ordinal%3)==0){
+                        if(type==VIB_OBS_BLOCK)type|=VIB_OBS_LOOP;
+                        else if(type==VIB_OBS_LOOP)type|=VIB_OBS_WAVE;
+                        else type|=VIB_OBS_PIT;
+                    }
+                    if(type>0&&g->obstacleCount<32){
+                        spawn(g,type);
+                        g->obstacles[g->obstacleCount-1].x=VIB_PLAYER_X+g->speed*((float)ordinal*g->beatPeriod-g->beatClock);
+                        g->obstacles[g->obstacleCount-1].eventTimeSeconds=(float)ordinal*g->beatPeriod;
+                    }
+                    ++g->nextAudioEvent;
+                }
+            }
         } else if(g->demoMusicMode){
             static const int demoPhrase[16]={
                 -1,VIB_OBS_BLOCK,-1,VIB_OBS_WAVE,VIB_OBS_LOOP,-1,VIB_OBS_PIT,-1,
