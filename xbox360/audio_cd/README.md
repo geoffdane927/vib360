@@ -4,12 +4,13 @@ This directory contains the host-testable CD table-of-contents parser. The Xbox-
 
 ## Hardware path
 
-The Xbox implementation:\n\nThe backend also checks XAM media information (audio-CD media type) before scanning the TOC. The demo game has its own generated loop and synthesized hit/miss tones; these do not require a disc.
+The Xbox implementation:
 
-1. Opens `\\Device\\CdRom0`.
-2. Issues MMC `READ TOC` (SCSI opcode `0x43`) through `IOCTL_SCSI_PASS_THROUGH_DIRECT`.
-3. Parses the TOC and exposes only audio tracks, safely excluding data tracks on mixed-mode CDs.
-4. Reads raw CD-DA sectors with MMC `READ CD` (opcode `0xBE`).
+1. Queries XAM media information and checks for audio-CD media when that API is available.
+2. Opens `\\Device\\CdRom0`.
+3. Issues MMC `READ TOC` (SCSI opcode `0x43`) through `IOCTL_SCSI_PASS_THROUGH_DIRECT`.
+4. Parses the TOC and exposes only audio tracks, safely excluding data tracks on mixed-mode CDs.
+5. Reads raw CD-DA sectors with MMC `READ CD` (opcode `0xBE`).
 6. Streams the PCM to an XAudio2 source voice using four DMA-aligned buffers and a worker thread.
 
 The low-level Xbox 360 drive technique is demonstrated by the public [360DiscScan](https://github.com/belomaxorka/360DiscScan) project. This repository has a separate implementation.
@@ -30,8 +31,9 @@ This is an original approximation of the game's music-driven course generation, 
 
 Implemented in source:
 
-- TOC parsing and audio/data track classification.
+- XAM audio-CD media check, with TOC-read fallback.
 - Xbox kernel SCSI pass-through for READ TOC and READ CD.
+- TOC parsing and audio/data track classification.
 - Aligned raw-sector buffers.
 - Incremental track analysis with progress reporting.
 - XAudio2 PCM source voice and background streaming worker.
