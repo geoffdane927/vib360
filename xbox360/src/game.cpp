@@ -6,67 +6,6 @@
 static const float VIB_SCREEN_WIDTH = 1280.0f;
 static const float VIB_PLAYER_X = 260.0f;
 
-typedef struct VibSaveData {
-    DWORD magic;
-    DWORD version;
-    DWORD checksum;
-    int highScores[9][3];
-} VibSaveData;
-
-static DWORD vib_score_checksum(const int scores[9][3])
-{
-    const BYTE *bytes=(const BYTE *)scores;
-    DWORD crc=0xFFFFFFFFu;
-    unsigned i;
-    for(i=0;i<sizeof(((VibSaveData *)0)->highScores);i++){
-        unsigned bit;
-        crc^=bytes[i];
-        for(bit=0;bit<8;bit++)crc=(crc>>1)^((crc&1)?0xEDB88320u:0u);
-    }
-    return crc^0xFFFFFFFFu;
-}
-
-static bool vib_load_score_file(const WCHAR *path,int scores[9][3])
-{
-    VibSaveData data;
-    DWORD read=0;
-    HANDLE file=CreateFileW(path,GENERIC_READ,FILE_SHARE_READ,NULL,OPEN_EXISTING,FILE_ATTRIBUTE_NORMAL,NULL);
-    bool valid=false;
-    if(file==INVALID_HANDLE_VALUE)return false;
-    if(ReadFile(file,&data,sizeof(data),&read,NULL)&&read==sizeof(data)&&
-       data.magic==0x56524236u&&data.version==1&&
-       data.checksum==vib_score_checksum(data.highScores)){
-        memcpy(scores,data.highScores,sizeof(data.highScores));
-        valid=true;
-    }
-    CloseHandle(file);
-    return valid;
-}
-
-static void vib_load_scores(VibGame *g)
-{
-    if(vib_load_score_file(L"Hdd1:\\VibRibbon360.sav",g->highScores))return;
-    vib_load_score_file(L"Usb0:\\VibRibbon360.sav",g->highScores);
-}
-
-static void vib_save_scores(const VibGame *g)
-{
-    static const WCHAR *paths[]={L"Hdd1:\\VibRibbon360.sav",L"Usb0:\\VibRibbon360.sav"};
-    VibSaveData data;
-    unsigned i;
-    DWORD written=0;
-    data.magic=0x56524236u;data.version=1;
-    memcpy(data.highScores,g->highScores,sizeof(data.highScores));
-    data.checksum=vib_score_checksum(data.highScores);
-    for(i=0;i<sizeof(paths)/sizeof(paths[0]);i++){
-        HANDLE file=CreateFileW(paths[i],GENERIC_WRITE,FILE_SHARE_READ,NULL,CREATE_ALWAYS,FILE_ATTRIBUTE_NORMAL,NULL);
-        if(file==INVALID_HANDLE_VALUE)continue;
-        if(WriteFile(file,&data,sizeof(data),&written,NULL)&&written==sizeof(data))
-            FlushFileBuffers(file);
-        CloseHandle(file);
-        if(written==sizeof(data))return;
-    }
-}
 static bool pressed(VibGame *g, DWORD button)
 {
     return (g->pressed & button) != 0;
@@ -147,7 +86,6 @@ void VibGame_Init(VibGame *g)
     g->selectedCourse = VIB_COURSE_BRONZE;
     g->running = true;
     g->beatPeriod = 0.5f;
-    vib_load_scores(g);
 }
 
 static void reset_track_state(VibGame *g)
