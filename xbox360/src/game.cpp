@@ -67,6 +67,7 @@ static void miss(VibGame *g)
 {
     g->misses++;
     g->combo = 0;
+    VibAudio_PlayEffect(false,0);
     if(g->playerForm==1)g->playerForm=0;
     else if(g->playerForm==0)g->playerForm=2;
     else if(g->playerForm==2)g->playerForm=3;
@@ -83,6 +84,7 @@ static void judge(VibGame *g, VibObstacle *o)
     if (required && (g->pressed & required) == required) {
         g->score += (g->playerForm == 1 ? 200 : 100) + (g->combo * 10);
         ++g->combo;
+        VibAudio_PlayEffect(true,(unsigned)g->combo);
         if ((g->playerForm == 2 || g->playerForm == 3) && g->combo >= 4) g->playerForm = 0;
         if (g->playerForm == 0 && g->combo >= 20) g->playerForm = 1;
         if (g->combo > g->bestCombo) g->bestCombo = g->combo;
