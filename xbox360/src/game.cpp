@@ -93,6 +93,7 @@ static void reset_track_state(VibGame *g)
     g->nextAudioEvent=0;
     g->actionTimer=0;
     g->stumbleTimer=0;
+    g->rumbleTimer=0;g->rumbleStrength=0;
     g->pressCount=0;
     g->pressBonus=0;
     g->paused=false;
