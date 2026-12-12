@@ -2,6 +2,7 @@
 #include <d3d9.h>
 #include <math.h>
 #include "game.h"
+#include "audio_cd.h"
 
 static IDirect3D9 *g_d3d = NULL;
 static D3DDevice *g_device = NULL;
@@ -124,8 +125,11 @@ static void render()
     } else if(g_game.screen==VIB_SCREEN_MENU){
         text("VIB RIBBON",490,110,8,white);
         text("START GAME",420,280,5,g_game.selectedTrack?white:yellow);
-        text("TUTORIAL",420,370,5,g_game.selectedTrack?yellow:white);
-        text("UP DOWN SELECT - A CONFIRM",340,520,3,cyan);
+        text("TUTORIAL",420,370,5,g_game.selectedTrack==1?yellow:white);
+        text("PLAY AUDIO CD",420,460,5,g_game.selectedTrack==2?yellow:white);
+        text("UP DOWN SELECT - A CONFIRM",340,545,3,cyan);
+        if(g_game.cdTrackCount){text("LEFT RIGHT CHOOSE TRACK",390,585,3,cyan);number(g_game.cdTrackIndex+1,buf);text("TRACK",535,625,3,white);text(buf,640,625,3,yellow);}
+        else text("INSERT AUDIO CD THEN PRESS A",380,585,3,pink);
         text("B BACK",550,575,3,pink);
     } else if(g_game.screen==VIB_SCREEN_TUTORIAL){
         text("HOW TO PLAY",455,95,7,white);
@@ -155,6 +159,7 @@ void __cdecl main()
 {
     XINPUT_STATE pad; LARGE_INTEGER frequency,last,now;
     XInitDevices(0,NULL); VibGame_Init(&g_game);
+    if(VibAudio_Initialize())VibGame_SetAudioDisc(&g_game,VibAudio_DiscPresent(),VibAudio_GetTrackCount());
     if(!InitializeVideo())for(;;)Sleep(1000);
     QueryPerformanceFrequency(&frequency);QueryPerformanceCounter(&last);
     while(g_game.running){
@@ -165,5 +170,6 @@ void __cdecl main()
         VibGame_Update(&g_game,&pad.Gamepad,dt);
         render();
     }
+    VibAudio_Shutdown();
     if(g_device)g_device->Release();if(g_d3d)g_d3d->Release();
 }
