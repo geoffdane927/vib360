@@ -23,6 +23,12 @@ struct VibGame {
     VibObstacle obstacles[32];
     int obstacleCount;
     int score;
+    int courseBonus;
+    int finalScore;
+    int highScores[9][3];
+    int highScoreRank;
+    bool newHighScore;
+    bool resultsRecorded;
     int combo;
     int bestCombo;
     int misses;
