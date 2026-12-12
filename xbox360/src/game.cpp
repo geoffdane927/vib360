@@ -125,8 +125,17 @@ void VibGame_Update(VibGame *g, const XINPUT_GAMEPAD *pad, float dt)
             g->screen = VIB_SCREEN_MENU;
         break;
     case VIB_SCREEN_MENU:
-        if (pressed(g, XINPUT_GAMEPAD_DPAD_UP)) g->selectedTrack=(g->selectedTrack+2)%3;
-        if (pressed(g, XINPUT_GAMEPAD_DPAD_DOWN)) g->selectedTrack=(g->selectedTrack+1)%3;
+        {
+            int previousSelection=g->selectedTrack;
+            if (pressed(g, XINPUT_GAMEPAD_DPAD_UP)) g->selectedTrack=(g->selectedTrack+2)%3;
+            if (pressed(g, XINPUT_GAMEPAD_DPAD_DOWN)) g->selectedTrack=(g->selectedTrack+1)%3;
+            if(g->selectedTrack==2&&(previousSelection!=2||pressed(g,XINPUT_GAMEPAD_X))){
+                bool discReady=VibAudio_DiscPresent();
+                unsigned trackCount=VibAudio_GetTrackCount();
+                VibGame_SetAudioDisc(g,discReady,trackCount);
+                if(!discReady)g->audioError=1;
+            }
+        }
         if(g->selectedTrack==0){
             if(pressed(g,XINPUT_GAMEPAD_DPAD_LEFT))g->difficulty=(g->difficulty+2)%3;
             if(pressed(g,XINPUT_GAMEPAD_DPAD_RIGHT))g->difficulty=(g->difficulty+1)%3;
