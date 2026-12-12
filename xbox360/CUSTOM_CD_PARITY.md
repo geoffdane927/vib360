@@ -106,8 +106,10 @@ test_custom_course.exe
 The test checks that difficulty tiers progress monotonically, road periods do
 not increase as difficulty rises, obstacle masks stay within the documented
 ten FSL values, and resetting the same seed reproduces the same sequence.
-This source-level test has been added to the repository but has not been run
-in this environment. It does not replace a full XDK build or console test.
+The selector and test were compiled and run successfully with GCC in C++98
+mode using `-Wall -Wextra -Werror`. This verifies the standalone selector's
+syntax, deterministic output, obstacle masks, and tier progression. It does
+not replace a full XDK build or console test.
 
 ## What is required for exact PS1-identical custom-CD levels
 
