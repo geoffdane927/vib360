@@ -274,12 +274,12 @@ static void vib_analyze_sector(const SHORT *pcm,ULONG lba)
     time=(float)(lba-s_analysisStart)/75.0f;
     if(flux>0.012f&&energy>0.018f&&time-s_analysisLastEvent>0.30f&&s_chartCount<4096){
         int type;
-        if(energy<0.10f)type=VIB_OBS_PIT;
-        else if(lowBand>highBand*1.25f)type=VIB_OBS_BLOCK;
-        else if(highBand>lowBand*1.15f)type=VIB_OBS_WAVE;
-        else type=VIB_OBS_LOOP;
-        if(flux>0.10f&&energy>0.42f&&brightness>0.34f)type|=VIB_OBS_PIT;
-        if(energy>0.70f&&brightness>0.20f&&lowBand>0.20f)type|=VIB_OBS_LOOP;
+        if(energy<0.10f)type=8;
+        else if(lowBand>highBand*1.25f)type=1;
+        else if(highBand>lowBand*1.15f)type=4;
+        else type=2;
+        if(flux>0.10f&&energy>0.42f&&brightness>0.34f)type|=8;
+        if(energy>0.70f&&brightness>0.20f&&lowBand>0.20f)type|=2;
         s_chart[s_chartCount].timeSeconds=time;
         s_chart[s_chartCount].obstacleType=type;
         ++s_chartCount;s_analysisLastEvent=time;
