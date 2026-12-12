@@ -25,7 +25,7 @@ The Xbox project includes:
 - Audio-CD track selection and waveform-derived obstacle charts for the selected audio track.
 - Demo and CD playback clocks based on XAudio2 sample counts, with pause/resume.
 
-The CD course analyzer reads the selected track before playback and builds timed events from 22.05 kHz mono audio in 128-sample blocks, using short-term (3-block) versus background (31-block) power to locate onset peaks; low-/high-frequency energy at each peak selects a road type. Events are placed ahead of Vibri so each obstacle reaches the player on the corresponding music time. This is a native approximation of the game's music-to-course behavior; it is not claimed to reproduce NanaOn-Sha's proprietary analysis algorithm.
+The CD course analyzer reads the selected track before playback on a dedicated worker thread and builds timed events from 22.05 kHz mono audio in 128-sample blocks, using short-term (3-block) versus background (31-block) power to locate onset peaks; low-/high-frequency energy at each peak selects a road type. Events are placed ahead of Vibri so each obstacle reaches the player on the corresponding music time. This is a native approximation of the game's music-to-course behavior; it is not claimed to reproduce NanaOn-Sha's proprietary analysis algorithm.
 
 ## Audio-CD backend
 
@@ -35,14 +35,14 @@ The Xbox backend is implemented in `xbox360/src/audio_cd.cpp`:
 2. Open `\\Device\\CdRom0`.
 3. Issue MMC `READ TOC` (opcode `0x43`) through the Xbox kernel's `NtDeviceIoControlFile` export and `IOCTL_SCSI_PASS_THROUGH_DIRECT`.
 4. Parse the TOC and expose audio tracks only, excluding data tracks.
-5. Pre-analyze the selected track in small per-frame steps so the menu can show progress.
+5. Pre-analyze the selected track on a dedicated worker thread so the menu can show progress without blocking rendering or input.
 6. Stream raw CD-DA sectors using MMC `READ CD` (opcode `0xBE`) into four aligned buffers.
 7. Feed the buffers to an XAudio2 PCM source voice from a worker thread.
 8. Support track selection, start, stop, pause, resume, and a playback clock based on XAudio2's played sample count.
 
 CD-DA is 44.1 kHz, stereo, signed 16-bit PCM. Each 2,352-byte sector contains **588 stereo sample frames**; 75 sectors are one second. The playback clock uses 44,100 sample frames per second.
 
-The implementation follows the publicly available Xbox 360 optical-drive approach demonstrated by [360DiscScan](https://github.com/belomaxorka/360DiscScan), but this branch has its own implementation. The low-level drive commands, XAudio2 queue, and audio timing have **not yet been verified on the physical Xbox 360**. Disc read failures stop playback; full hot-removal/reinsert recovery and exhaustive underrun behavior remain outstanding.
+The implementation follows the publicly available Xbox 360 optical-drive approach demonstrated by [360DiscScan](https://github.com/belomaxorka/360DiscScan), but this branch has its own implementation. The low-level drive commands, XAudio2 queue, and audio timing have **not yet been verified on the physical Xbox 360**. Disc read failures stop playback; full hot-removal/reinsert recovery and exhaustive underrun behavior remain outstanding. The game loop no longer performs full-track analysis or blocking sector batches on the render/input thread.
 
 ## Project and deployment
 
@@ -65,6 +65,7 @@ The project has not been built with the proprietary XDK in this environment and 
 - Add the original voice samples and full original sound-effect set; current hit/miss tones are generated.
 - Complete drive removal/reinsert recovery and exhaustive audio underrun handling.
 - Finish the native XDK build configuration before beginning the hardware-debugging phase.
+- Persist high scores and options to console storage instead of keeping them only in RAM.
 
 The user's requested order is to complete the port first and debug afterward. This branch is being developed toward that goal; no hardware-debugging success is claimed.
 
