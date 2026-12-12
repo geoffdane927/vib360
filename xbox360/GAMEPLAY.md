@@ -19,7 +19,7 @@ A combined shape requires all of its mapped buttons to be pressed on the same in
 
 ## Modes
 
-- **Start Game**: a deterministic demo course for playing without a music CD.
+- **Start Game**: a deterministic demo course with an original generated 120-BPM music loop for playing without a music CD.
 - **Tutorial**: four pages introducing the ribbon, the four obstacle controls, combined shapes, and form changes.
 - **Play Audio CD**: scans the inserted audio CD, lets the player select an audio track, derives an obstacle chart from the audio, then plays the track while Vibri runs the course.
 
