@@ -253,10 +253,11 @@ bool VibAudio_Initialize()
     }
     s_effectPcm=(SHORT *)MmAllocatePhysicalMemoryEx(0,4410*2*sizeof(SHORT),PAGE_READWRITE,0,0xFFFFFFFF,VIB_DMA_ALIGNMENT);
     s_effectSlot.data=(BYTE *)s_effectPcm;s_effectSlot.free=1;
+    if(!s_effectPcm)goto fail;
     ZeroMemory(&effectFormat,sizeof(effectFormat));
     effectFormat.wFormatTag=WAVE_FORMAT_PCM;effectFormat.nChannels=2;effectFormat.nSamplesPerSec=44100;
     effectFormat.nAvgBytesPerSec=176400;effectFormat.nBlockAlign=4;effectFormat.wBitsPerSample=16;
-    if(!s_effectPcm||FAILED(s_engine->CreateSourceVoice(&s_effectVoice,&effectFormat,0,XAUDIO2_DEFAULT_FREQ_RATIO,&s_callback,NULL,NULL)))s_effectVoice=NULL;
+    if(FAILED(s_engine->CreateSourceVoice(&s_effectVoice,&effectFormat,0,XAUDIO2_DEFAULT_FREQ_RATIO,&s_callback,NULL,NULL)))goto fail;
     s_initialized=true;
     return true;
 fail:
