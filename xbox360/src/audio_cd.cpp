@@ -294,7 +294,7 @@ static void vib_place_analysis_candidate()
     if(low>high*1.25f)type=1;
     else if(high>low*1.15f)type=4;
     else type=2;
-    ratio=(s_analysisCurrentLevel*100)/(s_analysisCurrentBackground>0?s_analysisCurrentBackground:1);
+    ratio=(int)(((long long)s_analysisCurrentLevel*100)/(s_analysisCurrentBackground>0?s_analysisCurrentBackground:1));
     if(ratio>130&&low>100.0f&&high>100.0f)type|=8;
     s_chart[s_chartCount].timeSeconds=time;
     s_chart[s_chartCount].obstacleType=type;
@@ -312,7 +312,7 @@ static void vib_end_analysis_window(int windowEnd)
                 vib_place_analysis_candidate();
                 s_analysisCandidateValid=0;
             }else if(vib_level_above(s_analysisBestLevel,s_analysisBestBackground,
-                                    (3*s_analysisCandidateLevel)/2,s_analysisCandidateBackground)){
+                                    (int)(((long long)3*s_analysisCandidateLevel)/2),s_analysisCandidateBackground)){
                 s_analysisCandidateValid=0;
             }
         }
