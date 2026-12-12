@@ -12,7 +12,7 @@ The Xbox target therefore has its own native game loop and platform services. It
 
 The Xbox project includes:
 
-- 720p Direct3D 9 vector rendering with a batched line/quad renderer and a small bitmap font.
+- 720p Direct3D 9 shader-based vector rendering with a batched line/quad renderer and a small bitmap font. The pre-build step compiles the vertex/pixel shaders with the XDK `fxc.exe`.
 - Title, mode menu, four-page controller tutorial with an Xbox controller diagram, audio-analysis screen, gameplay, pause, and results screens.
 - An animated Vibri-style line character with Rabbit, Queen, Frog, and Worm forms.
 - A ribbon course with block, loop, wave, pit, and combined obstacles.
