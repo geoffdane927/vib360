@@ -425,7 +425,7 @@ static void vib_audio_pump()
 static DWORD WINAPI vib_audio_worker(LPVOID context)
 {
     (void)context;
-    while(!InterlockedCompareExchange(&s_workerStop,0,0)){
+    while(!InterlockedCompareExchange(&s_workerStop,0,0)&&InterlockedCompareExchange(&s_playing,0,0)){
         vib_audio_pump();
         Sleep(2);
     }
