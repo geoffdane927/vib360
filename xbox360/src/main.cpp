@@ -5,7 +5,7 @@
 #include "audio_cd.h"
 #include "shaders_generated.h"
 
-static IDirect3D9 *g_d3d = NULL;
+static Direct3D *g_d3d = NULL;
 static D3DDevice *g_device = NULL;
 static D3DVertexDeclaration *g_vertexDecl=NULL;
 static D3DVertexShader *g_vertexShader=NULL;
