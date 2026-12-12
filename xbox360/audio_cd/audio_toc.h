@@ -1,7 +1,9 @@
 #ifndef VIB360_AUDIO_TOC_H
 #define VIB360_AUDIO_TOC_H
 
+#ifndef __cplusplus
 #include <stdbool.h>
+#endif
 #include <stddef.h>
 #include <stdint.h>
 
