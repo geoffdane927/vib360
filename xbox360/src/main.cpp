@@ -308,6 +308,11 @@ void __cdecl main()
         QueryPerformanceCounter(&now);
         dt=(float)(now.QuadPart-last.QuadPart)/(float)frequency.QuadPart;last=now;
         VibGame_Update(&g_game,&pad.Gamepad,dt);
+        {
+            XINPUT_VIBRATION vibration;ZeroMemory(&vibration,sizeof(vibration));
+            if(g_game.rumbleTimer>0){vibration.wLeftMotorSpeed=g_game.rumbleStrength;vibration.wRightMotorSpeed=g_game.rumbleStrength;}
+            XInputSetState(0,&vibration);
+        }
         render();
     }
     VibAudio_Shutdown();
