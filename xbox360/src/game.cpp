@@ -37,6 +37,8 @@ void VibGame_ResetLevel(VibGame *g)
     g->playerForm = 0;
     g->actionTimer = 0;
     g->stumbleTimer = 0;
+    g->rumbleTimer = 0;
+    g->rumbleStrength = 0;
     g->audioMode = false;
     g->audioError = 0;
     g->demoMusicMode = false;
@@ -72,7 +74,7 @@ static void miss(VibGame *g)
 {
     g->misses++;
     g->combo = 0;
-    g->stumbleTimer=28;g->actionTimer=0;
+    g->stumbleTimer=28;g->actionTimer=0;g->rumbleTimer=10;g->rumbleStrength=0x7000;
     VibAudio_PlayEffect(false,0);
     if(g->playerForm==1)g->playerForm=0;
     else if(g->playerForm==0)g->playerForm=2;
@@ -90,7 +92,7 @@ static void judge(VibGame *g, VibObstacle *o)
     if (required && (g->pressed & required) == required) {
         g->score += (g->playerForm == 1 ? 200 : 100) + (g->combo * 10);
         ++g->combo;
-        g->actionTimer=18;g->stumbleTimer=0;
+        g->actionTimer=18;g->stumbleTimer=0;g->rumbleTimer=2;g->rumbleStrength=0x1800;
         VibAudio_PlayEffect(true,(unsigned)g->combo);
         if ((g->playerForm == 2 || g->playerForm == 3) && g->combo >= 4) g->playerForm = 0;
         if (g->playerForm == 0 && g->combo >= 20) g->playerForm = 1;
@@ -111,6 +113,7 @@ void VibGame_Update(VibGame *g, const XINPUT_GAMEPAD *pad, float dt)
     g->animationClock += dt;
     if(g->actionTimer>0)--g->actionTimer;
     if(g->stumbleTimer>0)--g->stumbleTimer;
+    if(g->rumbleTimer>0)--g->rumbleTimer;
 
     if (pressed(g, XINPUT_GAMEPAD_BACK)) {
         if (g->screen == VIB_SCREEN_PLAY) { g->paused = !g->paused; if(g->paused)VibAudio_Pause();else VibAudio_Resume(); }
