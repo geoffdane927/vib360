@@ -291,10 +291,11 @@ static void vib_place_analysis_candidate()
     time=(float)s_analysisCurrentTime/22050.0f;
     if(s_analysisCurrentTime-s_analysisLastEventSample<5500){s_analysisCurrentValid=0;return;}
     low=s_analysisCurrentLow;high=s_analysisCurrentHigh;
-    if(low>high*1.25f)type=1;
+    ratio=(int)(((long long)s_analysisCurrentLevel*100)/(s_analysisCurrentBackground>0?s_analysisCurrentBackground:1));
+    if(ratio<90)type=8;
+    else if(low>high*1.25f)type=1;
     else if(high>low*1.15f)type=4;
     else type=2;
-    ratio=(int)(((long long)s_analysisCurrentLevel*100)/(s_analysisCurrentBackground>0?s_analysisCurrentBackground:1));
     if(ratio>130&&low>100.0f&&high>100.0f)type|=8;
     s_chart[s_chartCount].timeSeconds=time;
     s_chart[s_chartCount].obstacleType=type;
