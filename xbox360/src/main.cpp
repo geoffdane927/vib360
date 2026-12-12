@@ -143,6 +143,29 @@ static void draw_player()
         line(238,y-86,262,y-86,white);
     }
 }
+static void draw_controller(float cx,float cy,int page)
+{
+    const DWORD white=D3DCOLOR_XRGB(220,225,235),yellow=D3DCOLOR_XRGB(255,220,80);
+    const DWORD pink=D3DCOLOR_XRGB(255,100,180),cyan=D3DCOLOR_XRGB(90,235,235);
+    DWORD down=(page==1||page==3)?yellow:white;
+    DWORD lb=(page==2||page==3)?pink:white;
+    DWORD rb=(page==2||page==3)?pink:white;
+    DWORD xbtn=(page==2||page==3)?cyan:white;
+    ellipse(cx,cy,166,55,white);
+    line(cx-115,cy+20,cx-150,cy+83,white);line(cx-150,cy+83,cx-105,cy+104,white);
+    line(cx+115,cy+20,cx+150,cy+83,white);line(cx+150,cy+83,cx+105,cy+104,white);
+    line(cx-115,cy-42,cx-75,cy-64,white);line(cx+115,cy-42,cx+75,cy-64,white);
+    line(cx-95,cy-55,cx-55,cy-55,lb);line(cx+55,cy-55,cx+95,cy-55,rb);
+    text("LB",cx-105,cy-72,2,lb);text("RB",cx+78,cy-72,2,rb);
+    line(cx-112,cy-8,cx-112,cy+28,white);line(cx-130,cy+10,cx-94,cy+10,white);
+    line(cx-112,cy+10,cx-112,cy+28,down);
+    circle(cx-54,cy+20,16,white);circle(cx+10,cy+20,16,white);
+    circle(cx+86,cy-5,12,white);circle(cx+111,cy-30,12,white);
+    circle(cx+136,cy-5,12,white);circle(cx+111,cy+20,12,white);
+    text("X",cx+108,cy-35,2,xbtn);text("Y",cx+132,cy-10,2,white);
+    text("A",cx+108,cy+15,2,white);text("B",cx+157,cy-10,2,white);
+    text("DOWN",cx-145,cy+42,2,down);
+}
 static void draw_obstacle(const VibObstacle *o)
 {
     const DWORD c=D3DCOLOR_XRGB(245,245,235);
@@ -193,7 +216,8 @@ static void render()
         if(g_game.tutorialPage==1){text("DOWN - PIT",460,240,5,yellow);text("PRESS DOWN JUST BEFORE THE PIT",280,315,3,white);}
         if(g_game.tutorialPage==2){text("X - WAVE     RB - LOOP",290,240,4,pink);text("LB - BLOCK",450,315,4,cyan);}
         if(g_game.tutorialPage==3){text("COMBINED SHAPES NEED BOTH BUTTONS",205,240,4,yellow);text("MISSES CHANGE VIBRIS FORM",300,315,4,white);}
-        text("A NEXT     B PREVIOUS",405,560,4,white);
+        draw_controller(640,465,g_game.tutorialPage);
+        text("A NEXT     B PREVIOUS",405,625,4,white);
     } else if(g_game.screen==VIB_SCREEN_ANALYZING){
         char progress[24];int pct=(int)(VibAudio_AnalysisProgress()*100.0f);
         text("ANALYZING AUDIO CD",370,225,7,white);number(pct,progress);text(progress,585,345,6,cyan);text("PERCENT COMPLETE",470,415,3,white);text("B CANCEL",555,560,4,pink);
