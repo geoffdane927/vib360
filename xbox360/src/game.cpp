@@ -171,6 +171,10 @@ static bool start_course(VibGame *g)
     if(useDisc&&build_track_queue(g,mode)){
         g->trackQueueIndex=0;
         if(begin_queued_track(g))return true;
+        if(mode<=VIB_COURSE_GOLD){
+            g->trackQueueCount=0;g->audioMode=false;g->audioError=0;
+            g->demoMusicMode=VibAudio_PlayDemoMusic();g->screen=VIB_SCREEN_PLAY;return true;
+        }
         g->audioError=2;g->audioMode=false;g->screen=VIB_SCREEN_MENU;return false;
     }
     if(mode>=VIB_COURSE_ONE_TRACK&&mode<=VIB_COURSE_IN_ORDER){
