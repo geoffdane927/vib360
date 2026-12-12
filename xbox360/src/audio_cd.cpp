@@ -111,6 +111,29 @@ static volatile bool s_analysisActive=false,s_analysisComplete=false,s_analysisS
 static HANDLE s_analysisWorker=NULL;
 static volatile LONG s_analysisStop=0;
 
+/* The original PS1 OnsetModule uses 128-sample blocks at 22,050 Hz,
+   a 32-block history, the last 4 blocks for its short window, and the
+   current/oldest blocks for the long background window. The proprietary
+   SYSTEM3.FSL cue periods are not bundled here, so these two periods are
+   explicit fallback values (0.75 s selection, 0.5 s road-part period). */
+static SHORT s_analysisHistory[32][128];
+static SHORT s_analysisPending[128];
+static unsigned s_analysisPendingCount=0;
+static unsigned s_analysisHistoryIndex=0;
+static int s_analysisShortLevel=0,s_analysisLongLevel=0;
+static int s_analysisSamplePosition=0,s_analysisWindowStart=0;
+static int s_analysisWindowSize=16538;
+static int s_analysisPeriodSamples=11025;
+static bool s_analysisBestValid=false,s_analysisCandidateValid=false,s_analysisCurrentValid=false;
+static int s_analysisBestTime=0,s_analysisBestLevel=0,s_analysisBestBackground=1;
+static int s_analysisCandidateTime=0,s_analysisCandidateLevel=0,s_analysisCandidateBackground=1;
+static int s_analysisCurrentTime=0,s_analysisCurrentLevel=0,s_analysisCurrentBackground=1;
+static int s_analysisLastEventSample=-1000000;
+static float s_analysisBestLow=0.0f,s_analysisBestHigh=0.0f;
+static float s_analysisCandidateLow=0.0f,s_analysisCandidateHigh=0.0f;
+static float s_analysisCurrentLow=0.0f,s_analysisCurrentHigh=0.0f;
+static float s_analysisLowFilter=0.0f;
+
 static DWORD WINAPI vib_audio_worker(LPVOID context);
 static DWORD WINAPI vib_analysis_worker(LPVOID context);
 static bool vib_analyze_step_internal(unsigned maxSectors);
