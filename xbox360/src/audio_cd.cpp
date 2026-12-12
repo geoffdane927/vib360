@@ -75,6 +75,7 @@ static ULONG s_trackStartLba=0;
 static volatile LONG s_paused=0;
 static bool s_initialized=false;
 static volatile LONG s_playing=0;
+static volatile LONG s_audioError=0;
 static HANDLE s_worker=NULL;
 static volatile LONG s_workerStop=0;
 static bool s_discPresent=false;
@@ -363,6 +364,7 @@ bool VibAudio_PlayTrack(unsigned index)
     s_endLba=track->end_lba;
     s_paused=0;
     for(i=0;i<VIB_AUDIO_BUFFER_COUNT;i++)InterlockedExchange(&s_buffers[i].free,1);
+    InterlockedExchange(&s_audioError,0);
     s_playing=1;
     InterlockedExchange(&s_workerStop,0);
     s_worker=CreateThread(NULL,0,(LPTHREAD_START_ROUTINE)vib_audio_worker,NULL,0,NULL);
@@ -392,6 +394,7 @@ static void vib_audio_pump()
         if(sectors>VIB_SECTORS_PER_BUFFER)sectors=VIB_SECTORS_PER_BUFFER;
         if(!vib_read_sectors(s_nextLba,sectors,b->data)){
             InterlockedExchange(&b->free,1);
+            InterlockedExchange(&s_audioError,1);
             s_playing=false;
             return;
         }
@@ -403,6 +406,7 @@ static void vib_audio_pump()
         audio.pContext=b;
         if(FAILED(s_voice->SubmitSourceBuffer(&audio))){
             InterlockedExchange(&b->free,1);
+            InterlockedExchange(&s_audioError,1);
             s_playing=false;
             return;
         }
@@ -455,6 +459,7 @@ void VibAudio_Resume(){
 }
 
 bool VibAudio_IsPlaying(){return s_playing;}
+bool VibAudio_HasError(){return s_audioError!=0;}
 bool VibAudio_IsDemoPlaying(){return s_demoPlaying!=0;}
 float VibAudio_GetDemoPositionSeconds(){XAUDIO2_VOICE_STATE state;if(!s_demoVoice)return 0.0f;s_demoVoice->GetState(&state,0);return (float)state.SamplesPlayed/44100.0f;}
 void VibAudio_StopDemoMusic()
