@@ -28,7 +28,7 @@ static bool InitializeVideo()
        IDirect3DDevice9 typedef. */
     if (FAILED(g_d3d->CreateDevice(0, D3DDEVTYPE_HAL, NULL,
         D3DCREATE_HARDWARE_VERTEXPROCESSING, &pp,
-        reinterpret_cast<IDirect3DDevice9 **>(&g_device))))
+        (D3DDevice **)&g_device)))
         return false;
 
     return true;
