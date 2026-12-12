@@ -219,7 +219,7 @@ static bool start_course(VibGame *g)
     unsigned tracks;
     VibGame_ResetLevel(g);
     g->courseMode=mode;
-    g->courseAuto=(mode<=VIB_COURSE_GOLD);
+    g->courseAuto=(mode==VIB_COURSE_IN_ORDER);
     g->speedCourse=(mode>=VIB_COURSE_SPEED_1&&mode<=VIB_COURSE_SPEED_3);
     g->difficulty=(mode<=VIB_COURSE_GOLD)?mode:1;
     g->speedMin=0.0f;g->speedMax=0.0f;g->speedPoints=0;g->speedScored=0;
@@ -311,7 +311,7 @@ static void judge(VibGame *g, VibObstacle *o)
     ++g->chain;if(g->chain>10)g->chain=10;
     if(g->chain>g->bestCombo)g->bestCombo=g->chain;
     if(g->speedCourse&&g->speedPoints>0){
-        g->speedScored+=base+bonus+g->chain;
+        g->speedScored+=base+bonus;
         float progress=(float)g->speedScored/(float)g->speedPoints;
         if(progress>1.0f)progress=1.0f;
         if(progress<0.0f)progress=0.0f;
@@ -346,24 +346,22 @@ static void record_early_press(VibGame *g,VibObstacle *pending)
 {
     static const DWORD order[4]={VIB_OBS_BLOCK,VIB_OBS_PIT,VIB_OBS_LOOP,VIB_OBS_WAVE};
     int i,j;
-    /* Early inputs belong to the obstacle they target. Matching inputs are
-       buffered on that obstacle, so a clean early chord is accepted as soon
-       as it reaches the timing window. Incorrect early presses never earn
-       score and cannot leak into the next obstacle. */
-    for(i=0;i<4&&g->pressCount<2;i++){
-        DWORD road=order[i];
-        if(g->roadPressed&road){
-            int already=0;
-            if(!(pending->type&road))continue;
-            if(pending->pressed&road)continue;
-            for(j=0;j<g->pressCount;j++)if(g->pressRoads[j]==road)already=1;
-            if(!already){
-                pending->pressed|=road;
-                g->pressBonus+=1;
-                g->pressRoads[g->pressCount++]=road;
-            }
-        }
+    DWORD road=0;
+    int result;
+    if(!pending||g->pressCount>=2)return;
+    /* Original gameplay records one pre-press at a time. It is a bonus,
+       not a substitute for pressing the road again inside its hit window. */
+    for(i=0;i<4;i++)if(g->roadPressed&order[i]){road=order[i];break;}
+    if(!road)return;
+    result=0;
+    for(j=0;j<g->pressCount;j++)if(g->pressRoads[j]==road)result=1;
+    if(!result){
+        if(pending->type&road)result=1;                 /* PRESS_SAME */
+        else if(pending->type&(pending->type-1))result=4; /* PRESS_OTHER_DOUBLE */
+        else result=2;                                 /* PRESS_OTHER */
     }
+    g->pressBonus+=result;
+    g->pressRoads[g->pressCount++]=road;
 }
 void VibGame_Update(VibGame *g, const XINPUT_GAMEPAD *pad, float dt)
 {
@@ -597,21 +595,18 @@ void VibGame_Update(VibGame *g, const XINPUT_GAMEPAD *pad, float dt)
             if(g->screen!=VIB_SCREEN_RESULTS&&g->courseAuto&&current&&current->x<=VIB_PLAYER_X){
                 current->pressed=(unsigned)current->type;
                 judge(g,current);
-            }else if(g->screen!=VIB_SCREEN_RESULTS&&!g->courseAuto){
+            }else if(g->screen!=VIB_SCREEN_RESULTS&&!g->courseAuto&&
+                     g->roadPressed&&g->actionTimer<=15){
                 if(current){
-                    /* A chord may have been completed before the obstacle
-                       entered the hit window. Judge that buffered chord first. */
-                    if(current->pressed==(unsigned)current->type){
-                        judge(g,current);
-                    }else if(g->roadPressed){
-                        if(g->roadPressed&~(DWORD)current->type){
-                            miss(g);current->passed=1;
-                        }else{
-                            current->pressed|=(unsigned)g->roadPressed;
-                            if(current->pressed==(unsigned)current->type)judge(g,current);
-                        }
+                    /* Early presses only award a bonus; the required road
+                       buttons must still be pressed during this hit window. */
+                    if(g->roadPressed&~(DWORD)current->type){
+                        miss(g);current->passed=1;
+                    }else{
+                        current->pressed|=(unsigned)g->roadPressed;
+                        if(current->pressed==(unsigned)current->type)judge(g,current);
                     }
-                }else if(pending&&g->roadPressed){
+                }else if(pending){
                     record_early_press(g,pending);
                 }
             }
