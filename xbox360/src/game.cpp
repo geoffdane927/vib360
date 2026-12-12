@@ -435,22 +435,18 @@ void VibGame_Update(VibGame *g, const XINPUT_GAMEPAD *pad, float dt)
             g->beatClock += dt;
         }
         g->distance += g->speed * dt;
-        if (!g->audioMode && !g->demoMusicMode && (int)(g->beatClock/g->beatPeriod) > g->beatIndex) {
-            {
-                static const int phrase[16] = {
-                    -1, VIB_OBS_BLOCK, -1, VIB_OBS_WAVE, VIB_OBS_LOOP, -1, VIB_OBS_PIT, -1,
-                    VIB_OBS_BLOCK|VIB_OBS_PIT, -1, VIB_OBS_LOOP|VIB_OBS_WAVE, -1, VIB_OBS_WAVE, VIB_OBS_BLOCK|VIB_OBS_LOOP, -1, VIB_OBS_PIT
-                };
-                /* Advance exactly one beat at a time. Assigning the current
-                   beat index and then incrementing it skipped every other
-                   chart entry when the frame crossed a beat boundary. */
+        if (!g->audioMode && !g->demoMusicMode) {
+            static const int phrase[16] = {
+                -1, VIB_OBS_BLOCK, -1, VIB_OBS_WAVE, VIB_OBS_LOOP, -1, VIB_OBS_PIT, -1,
+                VIB_OBS_BLOCK|VIB_OBS_PIT, -1, VIB_OBS_LOOP|VIB_OBS_WAVE, -1, VIB_OBS_WAVE, VIB_OBS_BLOCK|VIB_OBS_LOOP, -1, VIB_OBS_PIT
+            };
+            /* Process every beat crossed by this frame without skipping chart entries. */
+            while ((int)(g->beatClock/g->beatPeriod) > g->beatIndex) {
+                int pattern;
                 ++g->beatIndex;
-                while ((int)(g->beatClock/g->beatPeriod) >= g->beatIndex) {
-                    int pattern = phrase[g->beatIndex & 15];
-                    if (pattern != -1 && g->distance > 350.0f)
-                        spawn(g, pattern);
-                    ++g->beatIndex;
-                }
+                pattern = phrase[g->beatIndex & 15];
+                if (pattern != -1 && g->distance > 350.0f)
+                    spawn(g, pattern);
             }
         }
         {
