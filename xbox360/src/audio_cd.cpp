@@ -223,13 +223,13 @@ bool VibAudio_Initialize()
 bool VibAudio_DiscPresent()
 {
     HANDLE xam=NULL;void *mediaAddress=NULL;unsigned mediaType=0;
+    if(s_drive){NtClose(s_drive);s_drive=NULL;}
     if(XexGetModuleHandle("xam.xex",&xam)==0&&xam&&XexGetProcedureAddress(xam,VIB_XAM_GET_MEDIA_INFO,&mediaAddress)==0&&mediaAddress){
         ULONG mediaDetails[3]={0,0,0},titleDetails[5]={0,0,0,0,0};
         if(((VibGetMediaInfo)mediaAddress)(mediaDetails,titleDetails)==0)
             mediaType=((const BYTE *)mediaDetails)[3];
     }
     if(mediaType&&mediaType!=VIB_XAM_MEDIA_CD_AUDIO){s_discPresent=false;return false;}
-    if(s_drive){NtClose(s_drive);s_drive=NULL;}
     if(!vib_open_drive()){s_discPresent=false;return false;}
     s_discPresent=vib_read_toc();
     if(!s_discPresent){NtClose(s_drive);s_drive=NULL;}
