@@ -6,7 +6,7 @@ This branch contains a native Xbox 360 game implementation under `xbox360/src/`.
 
 The `open-ribbon/open-ribbon` base repository is a PAL PlayStation decompilation with many `INCLUDE_ASM` placeholders; `MAIN_K` (tutorial) and `MAIN_G` (menu/gameplay) are not decompiled there. A separate public project, [PawiX25/revib](https://github.com/PawiX25/revib), now decompiles all four executables byte-identically and is used as a behavioral reference. Its repository has no declared license, so no source code has been copied. Neither source repository includes the user's licensed game-disc asset data.
 
-The Xbox target therefore has its own native game loop and platform services. A separate complete C++ decompilation, [PawiX25/revib](https://github.com/PawiX25/revib), has been used as a behavioral reference for the original controls, scoring, form progression, and course modes. That repository has no explicit license file, so its implementation code has not been copied into this branch. The Xbox implementation remains independently written and does not compile PlayStation SDK calls into the Xbox executable.
+The Xbox target therefore has its own native game loop and platform services. The full decompilation is used only as a behavioral reference for controls, scoring, form progression, and course modes. Its code is not copied into this branch; the Xbox implementation is independently written and does not compile PlayStation SDK calls into the Xbox executable.
 
 ## Native game implementation
 
@@ -18,9 +18,9 @@ The Xbox project includes:
 - A ribbon course with block, loop, wave, pit, and combined obstacles.
 - Xbox mappings: **LB/LT = block, RB/RT = loop, D-pad Up/Down = pit, Y/A = wave**. Combined obstacles accept their required actions sequentially within the timing window.
 - Approximately 0.2-second timing windows, early-press bonuses, single/double road scoring, a ten-hit chain bonus, Queen-form score doubling, 18-hit evolution, staged form degradation, and game-over after the final Worm stage.
-- Nine course modes: Bronze, Silver, Gold, One Track, All Tracks (shuffled), Speed Courses 1–3, and In Order (automatic play), plus the tutorial. Bronze/Silver/Gold are automatic showcase courses using their corresponding pairs of CD tracks when available, with generated demo music as a fallback.
-- Speed courses accelerate toward their course-specific target speeds; In Order plays the disc tracks sequentially with normal player input.
-- Controller vibration on misses and a three-place high-score table per course retained for the running game session.
+- Nine course modes: Bronze, Silver, Gold, One Track, All Tracks (shuffled), Speed Courses 1–3, and In Order (automatic play), plus the five-page tutorial and an Options screen. Bronze/Silver/Gold are player-controlled home-course tiers; generated demo music and procedural charts are placeholders for the original game-disc tracks and `system3.fsl` course scripts. All Tracks and One Track are player-controlled; only In Order is autoplay.
+- Speed courses accelerate toward their course-specific target speeds and rank by fastest completion time; In Order plays the disc tracks sequentially and automatically hits the charted roads.
+- Controller vibration on misses, toggleable sound effects and vibration options, and a three-place high-score table per course retained for the running game session.
 - A deterministic demo course with an original generated 120-BPM music loop and synthesized hit/miss tones.
 - Audio-CD track selection and waveform-derived obstacle charts for the selected audio track.
 - Demo and CD playback clocks based on XAudio2 sample counts, with pause/resume.
@@ -31,8 +31,7 @@ The CD course analyzer reads the selected track before playback on a dedicated w
 
 The Xbox backend is implemented in `xbox360/src/audio_cd.cpp`:
 
-1. Open the optical drive and use the MMC table of contents as the authoritative source for audio-track discovery.
-2. Open `\\Device\\CdRom0`.
+1. Open `\\Device\\CdRom0` and use the MMC table of contents as the authoritative source for audio-track discovery.
 3. Issue MMC `READ TOC` (opcode `0x43`) through the Xbox kernel's `NtDeviceIoControlFile` export and `IOCTL_SCSI_PASS_THROUGH_DIRECT`.
 4. Parse the TOC and expose audio tracks only, excluding data tracks.
 5. Pre-analyze the selected track on a dedicated worker thread so the menu can show progress without blocking rendering or input.
@@ -67,7 +66,7 @@ The project has not been built with the proprietary XDK in this environment and 
 - Finish the native XDK build configuration before beginning the hardware-debugging phase.
 - The three-place per-course high-score table is retained in memory for the running game session, matching the original loader's in-session game record; it is not written to HDD/USB.
 
-The user's requested order is to complete the port first and debug afterward. This branch is being developed toward that goal; no hardware-debugging success is claimed.
+The requested order is implementation first, debugging second. The current branch is not yet at the debugging stage: original graphics, animation, course scripts, audio assets, full title/menu flow, and verified XDK integration remain outstanding. No hardware-debugging success is claimed.
 
 ## Host parser test
 
