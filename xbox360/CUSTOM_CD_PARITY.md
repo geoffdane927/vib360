@@ -79,13 +79,14 @@ PS1's verified eight-second delayed analysis/playback pipeline.
 
 ## What the Xbox branch currently does
 
-The Xbox implementation reads Red Book CD-DA sectors, converts stereo samples
-to mono at 22,050 samples/second, and processes 128-sample blocks. The onset
-state now follows the decompiled PS1 short/long rolling-energy and peak-picker
-structure. However, it still uses fallback cue periods and a heuristic
-obstacle classifier in place of the original FSL RoadSelector data. It does
-not load SYSTEM3.FSL, and its playback pipeline is not a verified eight-second
-look-ahead stream.
+The Xbox implementation reads Red Book CD-DA sectors, converts stereo
+samples to mono at 22,050 samples/second, and processes 128-sample blocks.
+Its onset detector follows the decompiled PS1 rolling-energy and peak-picker
+control flow. Obstacle selection now uses the estimated fixed-pattern and
+weighted-distribution tables in `custom_course.cpp`, with deterministic
+per-track seeding and a twelve-tier difficulty progression. The implementation
+does not load the original SYSTEM3.FSL data, and offline analysis is completed
+before playback rather than using the PS1's eight-second delayed stream.
 
 The generated wireframe character assets are separate from the CD chart
 system. They are original prototypes based on public visual references, not
@@ -97,8 +98,9 @@ the original TMD models.
    reconstruction of every custom-CD segment, pattern and distribution).
 2. The exact custom-CD track selection/start-position logic, including its
    random seed and track-order rules.
-3. The original `OnsetModule` processing, including its cue-specific
-   selection windows and periods, with the PS1 fixed-point/integer rounding.
+3. The original `OnsetModule` processing is now ported structurally; the
+   remaining gap is the exact cue-specific periods and PS1 fixed-point/integer
+   rounding supplied by the unavailable retail FSL tables.
 4. The original `RoadSelector` / `RoadSequence` / `RoadOdds` behavior and
    their deterministic random state.
 5. The eight-second delayed audio stream and exact relationship between
