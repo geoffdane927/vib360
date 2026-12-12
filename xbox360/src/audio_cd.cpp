@@ -286,9 +286,10 @@ static void vib_place_analysis_candidate()
 {
     float low,high,time;
     int type,ratio;
-    if(!s_analysisCurrentValid||s_chartCount>=4096)return;
+    if(!s_analysisCurrentValid)return;
+    if(s_chartCount>=4096){s_analysisCurrentValid=0;return;}
     time=(float)s_analysisCurrentTime/22050.0f;
-    if(s_analysisCurrentTime-s_analysisLastEventSample<5500)return;
+    if(s_analysisCurrentTime-s_analysisLastEventSample<5500){s_analysisCurrentValid=0;return;}
     low=s_analysisCurrentLow;high=s_analysisCurrentHigh;
     if(low>high*1.25f)type=1;
     else if(high>low*1.15f)type=4;
@@ -299,6 +300,7 @@ static void vib_place_analysis_candidate()
     s_chart[s_chartCount].obstacleType=type;
     ++s_chartCount;
     s_analysisLastEventSample=s_analysisCurrentTime;
+    s_analysisCurrentValid=0;
     s_analysisCurrentValid=0;
 }
 
