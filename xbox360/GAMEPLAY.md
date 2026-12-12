@@ -19,11 +19,11 @@ Shoulders and triggers are aliases, as are the two directions on the D-pad and t
 
 ## Course modes
 
-- **Bronze, Silver, Gold**: automatic showcase courses that play the corresponding pair of audio-CD tracks when present; if those tracks are unavailable, use generated demo music. The three modes progressively increase speed and road density.
+- **Bronze, Silver, Gold**: the three original home-course tiers. They are player-controlled (not autoplay); the tiers progressively change the road chart and pace. This branch currently substitutes generated demo music when the original game-disc audio and course data are unavailable.
 - **One Track**: play the selected audio-CD track.
 - **All Tracks**: play every audio-CD track in shuffled order.
 - **Speed Course 1, 2, 3**: play the selected track while the ribbon accelerates toward progressively higher target speeds.
-- **In Order**: play every audio-CD track in its original order, with normal player-controlled road inputs.
+- **In Order**: play every audio-CD track in original order with the game automatically hitting the charted roads.
 - **Tutorial**: five illustrated pages introducing the ribbon, all road controls, combined shapes, scoring, and Vibri's evolution.
 
 The game rescans the disc when starting a course. In the menu, use X to rescan manually; use left/right to choose a track in One Track and Speed Course modes.
@@ -50,6 +50,13 @@ This is an independent approximation of the original music-to-road generation. I
 
 ## Input buffering and course fallback
 
-Correct road inputs made just before an obstacle reaches the hit window are buffered on that specific obstacle. A complete early chord is accepted when the obstacle reaches the player; partial chords can be completed inside the window. Incorrect early inputs do not award score or leak into later obstacles, while incorrect in-window inputs still count as misses.
+Early presses are recorded as score bonuses, not as completed obstacle inputs. Up to two early presses count toward the next obstacle: a matching or repeated road adds 1 point, a wrong road before a single obstacle adds 2, and a wrong road before a combined obstacle adds 4. The player must still press the required road buttons during the obstacle's hit window. In-window inputs are accepted only after the character's move animation has passed its halfway point. Incorrect in-window inputs count as misses.
 
 If CD onset analysis produces no usable events (for example, a very quiet or heavily compressed track), the selected track still plays and a tempo-based fallback chart is generated for its duration. The gameplay HUD also shows the current evolution stage, misses accumulated in that stage, and speed-course progress.
+
+
+## Original-game behavior reference
+
+The native game loop now follows the documented original scoring model: early-press results are 1/2/4 points depending on whether the press matches/repeats, misses a single road, or misses a combined road; early presses do not satisfy the obstacle itself. The original course table marks only **In Order** as autoplay. Bronze, Silver, Gold, One Track, All Tracks, and Speed Courses remain player-controlled.
+
+The reference used for these behavioral corrections is the public [revib decompilation](https://github.com/PawiX25/revib), especially its gameplay and score implementations. No code from that repository is copied into this branch; it has no declared license.
