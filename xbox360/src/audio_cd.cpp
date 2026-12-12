@@ -52,7 +52,11 @@ public:
 static IXAudio2 *s_engine=NULL;
 static IXAudio2MasteringVoice *s_master=NULL;
 static IXAudio2SourceVoice *s_voice=NULL;
+static IXAudio2SourceVoice *s_effectVoice=NULL;
 static VibAudioCallback s_callback;
+static VibAudioBuffer s_effectSlot;
+static SHORT s_effectPcm[4410*2];
+static bool s_effectStarted=false;
 static VibAudioBuffer s_buffers[VIB_AUDIO_BUFFER_COUNT];
 static HANDLE s_drive=NULL;
 static VibDeviceIoControl s_deviceIo=NULL;
@@ -200,6 +204,8 @@ bool VibAudio_Initialize()
        XexGetProcedureAddress(module,VIB_NT_DEVICE_IO_CONTROL_FILE,&address)!=0||!address)
         return false;
     s_deviceIo=(VibDeviceIoControl)address;
+    s_effectSlot.data=(BYTE *)s_effectPcm;s_effectSlot.free=1;
+    if(FAILED(s_engine->CreateSourceVoice(&s_effectVoice,&(WAVEFORMATEX){WAVE_FORMAT_PCM,2,44100,176400,4,16,0},0,XAUDIO2_DEFAULT_FREQ_RATIO,&s_callback,NULL,NULL)))s_effectVoice=NULL;
     s_initialized=true;
     return true;
 }
@@ -401,6 +407,20 @@ static DWORD WINAPI vib_audio_worker(LPVOID context)
     return 0;
 }
 void VibAudio_Update(){if(!s_worker&&s_playing)vib_audio_pump();}
+void VibAudio_PlayEffect(bool success,unsigned combo)
+{
+    XAUDIO2_BUFFER buffer;unsigned i;float frequency=success?(520.0f+(float)(combo%20)*18.0f):155.0f;
+    if(!s_effectVoice||!InterlockedCompareExchange(&s_effectSlot.free,0,1))return;
+    for(i=0;i<4410;i++){
+        float envelope=1.0f-(float)i/4410.0f;
+        SHORT sample=(SHORT)(sinf(6.2831853f*frequency*(float)i/44100.0f)*5200.0f*envelope);
+        s_effectPcm[i*2]=sample;s_effectPcm[i*2+1]=sample;
+    }
+    ZeroMemory(&buffer,sizeof(buffer));buffer.Flags=XAUDIO2_END_OF_STREAM;
+    buffer.AudioBytes=sizeof(s_effectPcm);buffer.pAudioData=(const BYTE *)s_effectPcm;buffer.pContext=&s_effectSlot;
+    if(FAILED(s_effectVoice->SubmitSourceBuffer(&buffer))){InterlockedExchange(&s_effectSlot.free,1);return;}
+    if(!s_effectStarted){s_effectVoice->Start(0,0);s_effectStarted=true;}
+}
 
 void VibAudio_Stop()
 {
@@ -430,6 +450,7 @@ void VibAudio_Shutdown()
     VibAudio_CancelAnalysis();
     VibAudio_Stop();
     if(s_drive){NtClose(s_drive);s_drive=NULL;}
+    if(s_effectVoice){s_effectVoice->Stop(0,0);s_effectVoice->FlushSourceBuffers();s_effectVoice->DestroyVoice();s_effectVoice=NULL;s_effectStarted=false;}
     if(s_master){s_master->DestroyVoice();s_master=NULL;}
     if(s_engine){s_engine->Release();s_engine=NULL;}
     for(i=0;i<VIB_AUDIO_BUFFER_COUNT;i++)if(s_buffers[i].data){
