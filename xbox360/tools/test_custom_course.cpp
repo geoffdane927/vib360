@@ -5,7 +5,7 @@
 int main()
 {
     int first[128];
-    int i,lastDifficulty=-1,lastPeriod=0,lastSelect=0;
+    int i,lastDifficulty=-1,lastPeriod=0,lastSelect=0,lastSpeed=0;
     VibCourseProfile profile;
     VibCourse_Reset(0x12345678u,22050*180);
     for(i=0;i<100;i++){
