@@ -6,7 +6,7 @@ This branch contains a native Xbox 360 game implementation under `xbox360/src/`.
 
 The original repository is a PAL PlayStation decompilation. Its Makefile builds a little-endian MIPS R3000 executable through PSY-Q. The public source still contains many `INCLUDE_ASM` placeholders; `MAIN_K` (tutorial) and `MAIN_G` (menu/gameplay) are not decompiled. Original executable/data files are not in this repository.
 
-The Xbox target therefore has its own native game loop and platform services. It preserves recognizable Vib-Ribbon rules and presentation while the original game code/data remain unavailable. It does not compile PlayStation SDK calls into the Xbox executable.
+The Xbox target therefore has its own native game loop and platform services. A separate complete C++ decompilation, [PawiX25/revib](https://github.com/PawiX25/revib), has been used as a behavioral reference for the original controls, scoring, form progression, and course modes. That repository has no explicit license file, so its implementation code has not been copied into this branch. The Xbox implementation remains independently written and does not compile PlayStation SDK calls into the Xbox executable.
 
 ## Native game implementation
 
