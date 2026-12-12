@@ -115,7 +115,7 @@ int VibCourse_NextObstacle(int sampleTime)
         if(index>=6)index=5;
         if(s_distributionSeed[index]==0){
             unsigned oddsSeed=(unsigned)(0x31415927u+(index*0x1020304u));
-            s_distributionSeed[index]=oddsSeed*(100u+(s_seed&0x7FFFFFFFu));
+            s_distributionSeed[index]=oddsSeed*(100u*s_seed+1u);
         }
         seed=vib_next_random(s_distributionSeed[index]);
         s_distributionSeed[index]=seed;
