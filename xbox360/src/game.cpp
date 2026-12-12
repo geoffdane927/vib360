@@ -62,6 +62,7 @@ void VibGame_ResetLevel(VibGame *g)
     g->speedMin = 0.0f;
     g->speedMax = 0.0f;
     g->speedPoints = 0;
+    g->speedScored = 0;
     g->paused = false;
     g->gameOver = false;
 }
@@ -156,7 +157,7 @@ static bool start_course(VibGame *g)
     g->courseAuto=(mode<=VIB_COURSE_GOLD);
     g->speedCourse=(mode>=VIB_COURSE_SPEED_1&&mode<=VIB_COURSE_SPEED_3);
     g->difficulty=(mode<=VIB_COURSE_GOLD)?mode:1;
-    g->speedMin=0.0f;g->speedMax=0.0f;g->speedPoints=0;
+    g->speedMin=0.0f;g->speedMax=0.0f;g->speedPoints=0;g->speedScored=0;
     if(g->speedCourse){
         int tier=mode-VIB_COURSE_SPEED_1;
         static const float maxSpeed[3]={3.5f,5.0f,6.2f};
@@ -225,7 +226,8 @@ static void judge(VibGame *g, VibObstacle *o)
     ++g->chain;if(g->chain>10)g->chain=10;
     if(g->chain>g->bestCombo)g->bestCombo=g->chain;
     if(g->speedCourse&&g->speedPoints>0){
-        float progress=(float)g->score/(float)g->speedPoints;
+        g->speedScored+=base+bonus;
+        float progress=(float)g->speedScored/(float)g->speedPoints;
         if(progress>1.0f)progress=1.0f;
         if(progress<0.0f)progress=0.0f;
         g->speed=120.0f*(g->speedMin+(g->speedMax-g->speedMin)*sqrtf(progress));
