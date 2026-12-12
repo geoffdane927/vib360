@@ -297,7 +297,9 @@ static void vib_analyze_sector(const SHORT *pcm,ULONG lba)
     brightness=highBand/(lowBand+highBand+0.0001f);
     flux=energy>s_analysisPrevious?energy-s_analysisPrevious:0.0f;
     time=(float)(lba-s_analysisStart)/75.0f;
-    if(flux>0.012f&&energy>0.018f&&time-s_analysisLastEvent>0.30f&&s_chartCount<4096){
+    /* CD sectors are only 13.3 ms long; use a lower onset threshold than
+       a whole-frame beat detector, while retaining a 300 ms spacing guard. */
+    if(flux>0.0045f&&energy>0.015f&&time-s_analysisLastEvent>0.30f&&s_chartCount<4096){
         int type;
         if(energy<0.10f)type=8;
         else if(lowBand>highBand*1.25f)type=1;
