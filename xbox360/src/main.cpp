@@ -176,43 +176,73 @@ static void draw_player()
         }
         return;
     }
-    /* Vibri's rabbit form; the four road actions use distinct poses. */
-    if(g_game.stumbleTimer>0){
-        line(230,y-18,214,y-36,white);line(214,y-36,229,y-30,white);
-        line(267,y-18,286,y-36,white);line(286,y-36,271,y-30,white);
-    }
-    ellipse(250,y+8,11,19,white);
-    circle(250,y-19,17,white);
-    line(240,y-30,230,y-58,white);line(230,y-58,232,y-77,white);
-    line(258,y-31,271,y-58,white);line(271,y-58,276,y-76,white);
-    line(242,y-31,238,y-52,white);line(258,y-31,266,y-52,white);
-    circle(256,y-22,2.0f,black);
-    line(250,y-13,254,y-10,white);
-    line(235,y-15,220,y-19,white);line(235,y-10,219,y-10,white);
-    line(265,y-15,280,y-19,white);line(265,y-10,281,y-10,white);
-    circle(274,y+9,5,white);
+    /* Rabbit-form wireframe rebuilt from public in-game/model-sheet references.
+       The PS1 character is a flat, articulated collection of angular TMD objects,
+       not the rounded mascot previously drawn here. */
     {
-        float lx=228,ly=y+8+stride*.25f,lhand=219,lhandY=y+19+stride*.25f;
-        float rx=271,ry=y+8-stride*.25f,rhand=280,rhandY=y+19-stride*.25f;
-        if(move&VIB_OBS_BLOCK){lx=224;ly=y-6;lhand=210;lhandY=y-6;rx=276;ry=y-6;rhand=290;rhandY=y-6;}
-        if(move&VIB_OBS_LOOP){lx=240;ly=y+7;lhand=250;lhandY=y+15;rx=260;ry=y+7;rhand=250;rhandY=y+15;}
-        if(move&VIB_OBS_WAVE){rx=270;ry=y-12;rhand=280;rhandY=y-32;}
-        line(243,y-1,lx,ly,white);line(lx,ly,lhand,lhandY,white);
-        line(257,y-1,rx,ry,white);line(rx,ry,rhand,rhandY,white);
-    }
-    if(move&VIB_OBS_LOOP)ellipse(250,y+8,25,27,white);
-    {
-        float lk=235+stride,rk=265-stride,footL=224+stride,footR=276-stride;
-        float kneeY=y+34,footY=y+34;
-        if(move&VIB_OBS_PIT){lk=240;rk=260;footL=230;footR=270;kneeY=y+25;footY=y+32;}
-        line(245,y+22,lk,kneeY,white);line(lk,kneeY,footL,footY,white);
-        line(255,y+22,rk,kneeY,white);line(rk,kneeY,footR,footY,white);
-    }
-    if(g_game.playerForm==0){
-        line(236,y-56,218,y-68,white);line(218,y-68,226,y-45,white);
-        line(264,y-56,282,y-68,white);line(282,y-68,274,y-45,white);
-        line(236,y-78,250,y-91,white);line(250,y-91,264,y-78,white);
-        line(238,y-86,262,y-86,white);
+        float bob=fabsf(sinf(phase))*2.0f;
+        float hx=250.0f, hy=y-18.0f+bob;
+        float earL=0.0f,earR=0.0f;
+        float armLx=218.0f,armLy=y+5.0f,armRx=282.0f,armRy=y+5.0f;
+        float footL=224.0f+stride,footR=276.0f-stride;
+        float kneeL=235.0f+stride,kneeR=265.0f-stride;
+        if(g_game.stumbleTimer>0){earL=13.0f;earR=-10.0f;}
+        if(move&VIB_OBS_BLOCK){armLx=207;armLy=y-13;armRx=293;armRy=y-13;}
+        if(move&VIB_OBS_LOOP){armLx=240;armLy=y+11;armRx=260;armRy=y+11;}
+        if(move&VIB_OBS_WAVE){armRx=286;armRy=y-29;}
+        if(move&VIB_OBS_PIT){kneeL=242;kneeR=258;footL=232;footR=268;}
+        /* Long, hollow, faceted ears. */
+        line(hx-7,hy-20,hx-25,hy-66+earL,white);
+        line(hx-25,hy-66+earL,hx-16,hy-82+earL,white);
+        line(hx-16,hy-82+earL,hx-2,hy-27,white);
+        line(hx-7,hy-20,hx-16,hy-82+earL,white);
+        line(hx+5,hy-21,hx+21,hy-64+earR,white);
+        line(hx+21,hy-64+earR,hx+34,hy-78+earR,white);
+        line(hx+34,hy-78+earR,hx+14,hy-25,white);
+        line(hx+5,hy-21,hx+34,hy-78+earR,white);
+        /* Angular head and muzzle, with the characteristic protruding eyes. */
+        line(hx-20,hy-17,hx-15,hy-31,white);
+        line(hx-15,hy-31,hx-3,hy-38,white);
+        line(hx-3,hy-38,hx+14,hy-34,white);
+        line(hx+14,hy-34,hx+23,hy-20,white);
+        line(hx+23,hy-20,hx+18,hy-7,white);
+        line(hx+18,hy-7,hx+1,hy-2,white);
+        line(hx+1,hy-2,hx-16,hy-5,white);
+        line(hx-16,hy-5,hx-20,hy-17,white);
+        line(hx-17,hy-18,hx-7,hy-25,white);
+        line(hx-7,hy-25,hx+4,hy-17,white);
+        line(hx+4,hy-17,hx+15,hy-25,white);
+        line(hx+15,hy-25,hx+22,hy-17,white);
+        /* Faceted eye cages: deliberately polygonal rather than round dots. */
+        line(hx-25,hy-27,hx-20,hy-36,white);line(hx-20,hy-36,hx-10,hy-39,white);
+        line(hx-10,hy-39,hx-3,hy-31,white);line(hx-3,hy-31,hx-8,hy-21,white);
+        line(hx-8,hy-21,hx-19,hy-20,white);line(hx-19,hy-20,hx-25,hy-27,white);
+        line(hx-20,hy-36,hx-8,hy-21,white);line(hx-10,hy-39,hx-19,hy-20,white);
+        line(hx+8,hy-31,hx+14,hy-40,white);line(hx+14,hy-40,hx+25,hy-37,white);
+        line(hx+25,hy-37,hx+29,hy-27,white);line(hx+29,hy-27,hx+21,hy-19,white);
+        line(hx+21,hy-19,hx+10,hy-21,white);line(hx+10,hy-21,hx+8,hy-31,white);
+        line(hx+14,hy-40,hx+21,hy-19,white);line(hx+25,hy-37,hx+10,hy-21,white);
+        /* Thin torso, shoulders and articulated limbs. */
+        line(hx-8,hy-2,hx-13,y+15);line(hx-13,y+15,hx-4,y+29);
+        line(hx-4,y+29,hx+7,y+30);line(hx+7,y+30,hx+13,hy-1);
+        line(hx-8,hy+1,hx-17,y+4);line(hx-17,y+4,armLx,armLy);
+        line(hx+10,hy+1,hx+18,y+4);line(hx+18,y+4,armRx,armRy);
+        if(move&VIB_OBS_LOOP){
+            line(armLx,armLy,250,y+20);line(armRx,armRy,250,y+20);
+        }
+        line(hx-4,y+29,kneeL,y+43);line(kneeL,y+43,footL,y+48);
+        line(hx+7,y+30,kneeR,y+43);line(kneeR,y+43,footR,y+46);
+        line(footL,y+48,footL-10,y+46);line(footR,y+46,footR+10,y+44);
+        /* Super form adds a small angular crown and fairy wings. */
+        if(g_game.playerForm==0){
+            line(hx-15,hy-35,hx-19,hy-48);line(hx-19,hy-48,hx-7,hy-40);
+            line(hx-7,hy-40,hx,hy-53);line(hx,hy-53,hx+7,hy-40);
+            line(hx+7,hy-40,hx+19,hy-48);line(hx+19,hy-48,hx+15,hy-35);
+            line(hx-12,y+9,hx-39,y-4);line(hx-39,y-4,hx-25,y+21);
+            line(hx-25,y+21,hx-12,y+9);
+            line(hx+12,y+9,hx+39,y-4);line(hx+39,y-4,hx+25,y+21);
+            line(hx+25,y+21,hx+12,y+9);
+        }
     }
 }
 static void draw_controller(float cx,float cy,int page)
