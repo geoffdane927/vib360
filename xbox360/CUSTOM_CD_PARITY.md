@@ -92,6 +92,23 @@ The generated wireframe character assets are separate from the CD chart
 system. They are original prototypes based on public visual references, not
 the original TMD models.
 
+## Local selector regression check
+
+The estimated course selector is intentionally independent of the XDK, so its
+profile progression and deterministic obstacle selection can be checked with
+the desktop Visual C++ compiler from the `xbox360` directory:
+
+```bat
+cl /nologo /EHsc /I src tools\\test_custom_course.cpp src\\custom_course.cpp
+test_custom_course.exe
+```
+
+The test checks that difficulty tiers progress monotonically, road periods do
+not increase as difficulty rises, obstacle masks stay within the documented
+ten FSL values, and resetting the same seed reproduces the same sequence.
+This source-level test has been added to the repository but has not been run
+in this environment. It does not replace a full XDK build or console test.
+
 ## What is required for exact PS1-identical custom-CD levels
 
 1. The exact PAL `SCRIPT/SYSTEM3.FSL` data (or an independently verified
