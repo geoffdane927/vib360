@@ -85,6 +85,8 @@ void VibGame_Init(VibGame *g)
     g->playerForm = 1;
     g->selectedCourse = VIB_COURSE_BRONZE;
     g->running = true;
+    g->soundEffectsEnabled = true;
+    g->vibrationEnabled = true;
     g->beatPeriod = 0.5f;
 }
 
@@ -229,7 +231,7 @@ static void miss(VibGame *g)
     ++g->misses;
     g->combo=0;g->chain=0;g->pressCount=0;g->pressBonus=0;
     g->stumbleTimer=28;g->actionTimer=0;g->rumbleTimer=10;g->rumbleStrength=0x7000;
-    VibAudio_PlayEffect(false,0);
+    if(g->soundEffectsEnabled)VibAudio_PlayEffect(false,0);
     if(g->level/3==0){
         g->level=3;
         g->missesInStage=0;
@@ -270,7 +272,7 @@ static void judge(VibGame *g, VibObstacle *o)
     g->playerMove=(unsigned)o->type;
     g->actionTimer=30;g->stumbleTimer=0;
     g->rumbleTimer=0;g->rumbleStrength=0;
-    VibAudio_PlayEffect(true,(unsigned)g->chain);
+    if(g->soundEffectsEnabled)VibAudio_PlayEffect(true,(unsigned)g->chain);
     o->passed=1;
 }
 
@@ -338,7 +340,7 @@ void VibGame_Update(VibGame *g, const XINPUT_GAMEPAD *pad, float dt)
             int previousSelection=g->selectedCourse;
             if(pressed(g,XINPUT_GAMEPAD_DPAD_UP))g->selectedCourse=(g->selectedCourse+VIB_COURSE_COUNT-1)%VIB_COURSE_COUNT;
             if(pressed(g,XINPUT_GAMEPAD_DPAD_DOWN))g->selectedCourse=(g->selectedCourse+1)%VIB_COURSE_COUNT;
-            if(g->selectedCourse!=VIB_COURSE_TUTORIAL&&(pressed(g,XINPUT_GAMEPAD_X)||(!g->cdReady&&previousSelection!=g->selectedCourse))){
+            if(g->selectedCourse<VIB_COURSE_TUTORIAL&&(pressed(g,XINPUT_GAMEPAD_X)||(!g->cdReady&&previousSelection!=g->selectedCourse))){
                 bool discReady=VibAudio_DiscPresent();
                 unsigned trackCount=VibAudio_GetTrackCount();
                 VibGame_SetAudioDisc(g,discReady,trackCount);
@@ -352,6 +354,7 @@ void VibGame_Update(VibGame *g, const XINPUT_GAMEPAD *pad, float dt)
         }
         if(pressed(g,XINPUT_GAMEPAD_A)||pressed(g,XINPUT_GAMEPAD_START)){
             if(g->selectedCourse==VIB_COURSE_TUTORIAL){g->tutorialPage=0;g->screen=VIB_SCREEN_TUTORIAL;}
+            else if(g->selectedCourse==VIB_COURSE_OPTIONS){g->optionSelection=0;g->screen=VIB_SCREEN_OPTIONS;}
             else {start_course(g);g->previousButtons=buttons;g->previousRoadButtons=roadDown;}
         }
         if(pressed(g,XINPUT_GAMEPAD_B))g->screen=VIB_SCREEN_TITLE;
@@ -563,6 +566,15 @@ void VibGame_Update(VibGame *g, const XINPUT_GAMEPAD *pad, float dt)
             if(g->audioMode)VibAudio_Stop();else if(g->demoMusicMode)VibAudio_StopDemoMusic();
             g->resultTimer = 0;
         }
+        break;
+    case VIB_SCREEN_OPTIONS:
+        if(pressed(g,XINPUT_GAMEPAD_DPAD_UP)||pressed(g,XINPUT_GAMEPAD_DPAD_DOWN))
+            g->optionSelection=1-g->optionSelection;
+        if(pressed(g,XINPUT_GAMEPAD_DPAD_LEFT)||pressed(g,XINPUT_GAMEPAD_DPAD_RIGHT)||pressed(g,XINPUT_GAMEPAD_A)){
+            if(g->optionSelection==0)g->soundEffectsEnabled=!g->soundEffectsEnabled;
+            else g->vibrationEnabled=!g->vibrationEnabled;
+        }
+        if(pressed(g,XINPUT_GAMEPAD_B))g->screen=VIB_SCREEN_MENU;
         break;
     case VIB_SCREEN_RESULTS:
         ++g->resultTimer;
