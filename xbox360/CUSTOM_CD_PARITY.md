@@ -58,8 +58,9 @@ The Xbox branch now ports the important structure of the decompiled PS1
 
 Because the actual custom-CD FSL table data is unavailable, the new
 `xbox360/src/custom_course.cpp` supplies twelve estimated difficulty tiers.
-Each tier has its own road period, selection window, fixed/distribution
-selector, and obstacle probabilities. A deterministic seed derived from the
+Each tier has its own road period, selection window, obstacle-speed scale,
+fixed/distribution selector, and obstacle probabilities. The per-event speed
+scale is applied to the obstacle's travel speed and hit-window calculation. A deterministic seed derived from the
 disc track's TOC boundaries chooses the starting difficulty tier, then the
 course progresses toward harder tiers over the duration of the track. This
 makes the same disc track produce the same chart on each run.
@@ -104,7 +105,8 @@ test_custom_course.exe
 ```
 
 The test checks that difficulty tiers progress monotonically, road periods do
-not increase as difficulty rises, obstacle masks stay within the documented
+not increase, speed scales do not decrease as difficulty rises, obstacle masks
+stay within the documented
 ten FSL values, and resetting the same seed reproduces the same sequence.
 The selector and test were compiled and run successfully with GCC in C++98
 mode using `-Wall -Wextra -Werror`. This verifies the standalone selector's
