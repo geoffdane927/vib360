@@ -280,7 +280,8 @@ static void render()
         text("READING MUSIC AND BUILDING COURSE",285,365,3,white);number(pct,progress);text(progress,585,435,6,cyan);text("PERCENT COMPLETE",470,490,3,white);text("B CANCEL",555,575,4,pink);
     } else if(g_game.screen==VIB_SCREEN_PLAY){
         text("SCORE",65,45,3,white);number(g_game.score,buf);text(buf,65,75,4,yellow);
-        text("COMBO",1050,45,3,white);number(g_game.combo,buf);text(buf,1050,75,4,pink);
+        text("EVOLVE",1050,45,3,white);number(g_game.combo,buf);text(buf,1050,75,4,pink);
+        text("CHAIN",1050,110,3,white);number(g_game.chain,buf);text(buf,1050,140,4,cyan);
         {float pos=g_game.audioMode?VibAudio_GetPositionSeconds():VibAudio_GetDemoPositionSeconds();
          float duration=g_game.audioMode?VibAudio_GetDurationSeconds():8.0f;
          float fraction=duration>0.0f?pos/duration:0.0f;
