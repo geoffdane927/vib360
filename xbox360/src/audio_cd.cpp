@@ -3,6 +3,7 @@
 #include <string.h>
 #include <math.h>
 #include <stdlib.h>
+#include <stddef.h>
 
 enum {
     VIB_IOCTL_SCSI_PASS_THROUGH_DIRECT = 0x0004D014,
@@ -39,6 +40,11 @@ typedef struct {
     UCHAR cdb[16];
     UCHAR sense[32];
 } VibScsiRequest;
+
+/* Xbox 360 is a 32-bit target. These offsets must match the native
+   SCSI_PASS_THROUGH_DIRECT ABI used by the CD drive IOCTL. */
+typedef char VibScsiCdbOffsetCheck[(offsetof(VibScsiRequest,cdb)==28)?1:-1];
+typedef char VibScsiSenseOffsetCheck[(offsetof(VibScsiRequest,sense)==44)?1:-1];
 
 typedef NTSTATUS (NTAPI *VibDeviceIoControl)(HANDLE,HANDLE,PVOID,PVOID,PIO_STATUS_BLOCK,
     ULONG,PVOID,ULONG,PVOID,ULONG);
