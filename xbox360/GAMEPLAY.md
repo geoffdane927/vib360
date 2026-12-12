@@ -33,6 +33,6 @@ Bronze, Silver, and Gold difficulties are available. Bronze reduces density and 
 - A miss removes Queen form, then degrades Rabbit to Frog and Frog to Worm.
 - Successful clears while in Frog or Worm recover Vibri toward Rabbit.
 - A hit while in Worm form ends the run.
-- The results screen shows final score and best combo.
+- The results screen shows final score, best combo, misses, and a performance rank.\n- The controller gives a short rumble on a clear or miss.
 
 The music-CD course generator is an approximation based on per-sector audio energy changes and brightness. It does not reproduce the original proprietary waveform-analysis code.
