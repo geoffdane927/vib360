@@ -35,6 +35,8 @@ struct VibGame {
     unsigned nextAudioEvent;
     int tutorialPage;
     int playerForm;
+    int actionTimer;
+    int stumbleTimer;
     int resultTimer;
     float speed;
     float distance;
