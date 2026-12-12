@@ -47,9 +47,12 @@
       <Command>call "$(SolutionDir)xbox360\build-shaders.cmd" "$(XEDK)"</Command>
       <Message>Compile and embed the Xbox 360 vector-renderer shaders</Message>
     </PreBuildEvent>
+    <ImageXex>
+      <ConfigurationFile>$(ProjectDir)Application.xml</ConfigurationFile>
+    </ImageXex>
     <PostBuildEvent>
       <Command>call "$(SolutionDir)xbox360\deploy-neighborhood.cmd" "$(ImageXexOutput)" "Hdd1:\VibRibbon360.xex" "$(DefaultConsole)"</Command>
-      <Message>Copy the game XEX to the default Xbox 360 Neighborhood console</Message>
+      <Message>Copy the generated Xbox 360 XEX to the default Neighborhood console</Message>
     </PostBuildEvent>
   </ItemDefinitionGroup>
   <ItemGroup>
@@ -64,6 +67,7 @@
     <ClInclude Include="audio_cd\audio_toc.h" />
   </ItemGroup>
   <ItemGroup>
+    <None Include="Application.xml" />
     <None Include="build-shaders.cmd" />
     <None Include="src\flat_color.vsh" />
     <None Include="src\flat_color.psh" />
