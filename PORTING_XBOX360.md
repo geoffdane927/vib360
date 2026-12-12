@@ -17,14 +17,14 @@ The Xbox project now includes:
 - Vibri-style auto-running line course with block, loop, wave, and pit obstacles.
 - Correct Xbox mappings: **LB = block, RB = loop, X = wave, D-pad Down = pit**. Combined obstacles require both inputs on the same frame.
 - Timing windows, score/combo, Queen Vibri bonus form, rabbit-to-frog-to-worm degradation, recovery, and game-over on a hit while in worm form.
-- A deterministic demo course when no CD track is selected.
-- Audio-CD track selection and waveform-derived obstacle charts for the selected audio track.
+- A deterministic demo course with an original generated 120-BPM loop and synthesized hit/miss tones when no CD track is selected.
+- Audio-CD track selection and waveform-derived obstacle charts for the selected audio track.\n- Demo and CD playback clocks based on XAudio2 sample counts, with pause/resume.
 
 The CD course analyzer reads the selected track before playback and builds timed events from per-sector RMS level, positive energy change, and a simple high-frequency/brightness estimate. Events are placed ahead of Vibri so the obstacle reaches the player on the corresponding music time. This is a native approximation of the game's music-to-course behavior; it is not claimed to reproduce NanaOn-Sha's original proprietary analysis algorithm.
 
 ## Audio-CD backend
 
-The Xbox backend is now implemented in `xbox360/src/audio_cd.cpp`:
+The Xbox backend is now implemented in `xbox360/src/audio_cd.cpp`:\n\nThe native game also includes an original, generated 120-BPM demo music loop with synthesized hit/miss feedback tones. The demo-course event clock is driven by the XAudio2 voice sample count, so the obstacle chart and music loop stay aligned while paused or resumed.
 
 1. Open `\\Device\\CdRom0`.
 2. Issue MMC `READ TOC` (opcode `0x43`) through the Xbox kernel's `NtDeviceIoControlFile` export and `IOCTL_SCSI_PASS_THROUGH_DIRECT`.
