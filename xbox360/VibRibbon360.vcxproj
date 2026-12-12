@@ -52,7 +52,7 @@
     <ClCompile Include="src\main.cpp" />
     <ClCompile Include="src\game.cpp" />
     <ClCompile Include="src\audio_cd.cpp" />
-    <ClCompile Include="audio_cd\audio_toc.c" />
+    <ClCompile Include="audio_cd\audio_toc.cpp" />
     <ClInclude Include="src\game.h" />
     <ClInclude Include="src\audio_cd.h" />
     <ClInclude Include="audio_cd\audio_toc.h" />
