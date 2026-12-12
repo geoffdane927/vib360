@@ -1,8 +1,6 @@
 #include "game.h"
 #include <string.h>
-#include <stdlib.h>
 #include "audio_cd.h"
-#include <math.h>
 
 static const float VIB_SCREEN_WIDTH = 1280.0f;
 static const float VIB_PLAYER_X = 260.0f;
@@ -35,14 +33,9 @@ void VibGame_ResetLevel(VibGame *g)
     g->beatIndex = 0;
     g->nextAudioEvent = 0;
     g->beatPeriod = 0.5f;
-    g->spawnClock = 1.2f;
     g->speed = 330.0f;
-    g->playerY = 0.0f;
     g->playerForm = 0;
     g->audioMode = false;
-    g->playerJump = 0;
-    g->playerDuck = 0;
-    g->playerFlip = 0;
     g->paused = false;
 }
 
