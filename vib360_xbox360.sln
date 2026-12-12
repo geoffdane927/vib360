@@ -1,0 +1,21 @@
+Microsoft Visual Studio Solution File, Format Version 11.00
+# Visual Studio 2010
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "VibRibbon360", "xbox360\VibRibbon360.vcxproj", "{6D2A4A5E-3C91-4D6E-9F24-3600B17B0001}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Xbox 360 = Debug|Xbox 360
+		Release|Xbox 360 = Release|Xbox 360
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{6D2A4A5E-3C91-4D6E-9F24-3600B17B0001}.Debug|Xbox 360.ActiveCfg = Debug|Xbox 360
+		{6D2A4A5E-3C91-4D6E-9F24-3600B17B0001}.Debug|Xbox 360.Build.0 = Debug|Xbox 360
+		{6D2A4A5E-3C91-4D6E-9F24-3600B17B0001}.Debug|Xbox 360.Deploy.0 = Debug|Xbox 360
+		{6D2A4A5E-3C91-4D6E-9F24-3600B17B0001}.Release|Xbox 360.ActiveCfg = Release|Xbox 360
+		{6D2A4A5E-3C91-4D6E-9F24-3600B17B0001}.Release|Xbox 360.Build.0 = Release|Xbox 360
+		{6D2A4A5E-3C91-4D6E-9F24-3600B17B0001}.Release|Xbox 360.Deploy.0 = Release|Xbox 360
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+EndGlobal
