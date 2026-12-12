@@ -25,6 +25,7 @@ Shoulders and triggers are aliases, as are the two directions on the D-pad and t
 - **Speed Course 1, 2, 3**: play the selected audio-CD track while the ribbon accelerates toward the course-specific target speed. The leaderboard is ranked by fastest completion time.
 - **In Order**: play every audio-CD track in original order with the game automatically hitting the charted roads.
 - **Tutorial**: five illustrated pages introducing the ribbon, all road controls, combined shapes, scoring, and Vibri's evolution.
+- **Options**: toggle sound effects and controller vibration. Both are enabled by default.
 
 The game rescans the disc when starting a course. In the menu, use X to rescan manually; use left/right to choose a track in One Track and Speed Course modes.
  
@@ -63,3 +64,6 @@ The reference used for these behavioral corrections is the public [revib decompi
 
 
 Speed-course records use elapsed completion time, with lower times ranking higher. Other course records use the final score including the form bonus. High scores are held in memory for the current game session, not written to storage.
+
+
+The options screen is reached from the course list. Use Up/Down to select sound effects or controller vibration, Left/Right or A to toggle, and B to return.
