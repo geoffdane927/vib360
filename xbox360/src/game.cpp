@@ -6,8 +6,6 @@
 
 static const float VIB_SCREEN_WIDTH = 1280.0f;
 static const float VIB_PLAYER_X = 260.0f;
-static const float VIB_HIT_DISTANCE = 84.0f;
-
 static bool pressed(VibGame *g, DWORD button)
 {
     return (g->pressed & button) != 0;
@@ -210,6 +208,7 @@ void VibGame_Update(VibGame *g, const XINPUT_GAMEPAD *pad, float dt)
                 else if (!o->passed && o->x < VIB_PLAYER_X - o->hitWindow) {
                     miss(g); o->passed = 1;
                 }
+                if(g->screen==VIB_SCREEN_RESULTS)break;
             }
             for (i = g->obstacleCount - 1; i >= 0; --i)
                 if (g->obstacles[i].x + g->obstacles[i].width < 0.0f)
