@@ -204,10 +204,10 @@ bool VibAudio_Initialize()
         s_buffers[i].free=1;
         if(!s_buffers[i].data)return false;
     }
-    if(XexGetModuleHandle("xboxkrnl.exe",&module)!=0||!module||
-       XexGetProcedureAddress(module,VIB_NT_DEVICE_IO_CONTROL_FILE,&address)!=0||!address)
-        return false;
-    s_deviceIo=(VibDeviceIoControl)address;
+    s_deviceIo=NULL;
+    if(XexGetModuleHandle("xboxkrnl.exe",&module)==0&&module&&
+       XexGetProcedureAddress(module,VIB_NT_DEVICE_IO_CONTROL_FILE,&address)==0&&address)
+        s_deviceIo=(VibDeviceIoControl)address;
     s_effectSlot.data=(BYTE *)s_effectPcm;s_effectSlot.free=1;
     ZeroMemory(&effectFormat,sizeof(effectFormat));
     effectFormat.wFormatTag=WAVE_FORMAT_PCM;effectFormat.nChannels=2;effectFormat.nSamplesPerSec=44100;
