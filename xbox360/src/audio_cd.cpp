@@ -294,7 +294,7 @@ static void vib_place_analysis_candidate()
     else if(high>low*1.15f)type=4;
     else type=2;
     ratio=(s_analysisCurrentLevel*100)/(s_analysisCurrentBackground>0?s_analysisCurrentBackground:1);
-    if(ratio>280&&low>100.0f&&high>100.0f)type|=8;
+    if(ratio>130&&low>100.0f&&high>100.0f)type|=8;
     s_chart[s_chartCount].timeSeconds=time;
     s_chart[s_chartCount].obstacleType=type;
     ++s_chartCount;
@@ -333,6 +333,8 @@ static void vib_end_analysis_window(int windowEnd)
         s_analysisCandidateValid=0;
         vib_place_analysis_candidate();
     }
+    if(s_analysisCurrentValid&&windowEnd-s_analysisCurrentTime>2*s_analysisPeriodSamples)
+        vib_place_analysis_candidate();
     s_analysisBestValid=0;
     s_analysisBestLevel=0;
     s_analysisBestBackground=1;
@@ -390,8 +392,8 @@ static void vib_flush_analysis_samples()
         s_analysisPendingCount=0;
     }
     vib_end_analysis_window(s_analysisSamplePosition+s_analysisWindowSize);
-    if(s_analysisBestValid)vib_end_analysis_window(s_analysisSamplePosition+s_analysisWindowSize);
     if(s_analysisCandidateValid){
+        if(s_analysisCurrentValid)vib_place_analysis_candidate();
         s_analysisCurrentValid=1;
         s_analysisCurrentTime=s_analysisCandidateTime;
         s_analysisCurrentLevel=s_analysisCandidateLevel;
