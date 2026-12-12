@@ -52,6 +52,9 @@ struct VibAudioBuffer {
     ULONG firstLba;
 };
 
+/* The inline voice callback references this flag, so declare it first. */
+static volatile LONG s_callbackError=0;
+
 class VibAudioCallback : public IXAudio2VoiceCallback {
 public:
     void STDMETHODCALLTYPE OnVoiceProcessingPassStart(UINT32) {}
@@ -75,7 +78,6 @@ static IXAudio2SourceVoice *s_effectVoice=NULL;
 static IXAudio2SourceVoice *s_demoVoice=NULL;
 static BYTE *s_demoData=NULL;
 static volatile LONG s_demoPlaying=0,s_demoPaused=0;
-static volatile LONG s_callbackError=0;
 static VibAudioCallback s_callback;
 static VibAudioBuffer s_effectSlot;
 static SHORT *s_effectPcm=NULL;
