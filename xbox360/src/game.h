@@ -31,7 +31,6 @@ struct VibGame {
     int pressCount;
     int pressBonus;
     DWORD pressRoads[2];
-    int selectedTrack;
     int selectedCourse;
     int courseMode;
     int trackQueue[100];
