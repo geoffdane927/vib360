@@ -183,9 +183,9 @@ bool VibAudio_Initialize()
 bool VibAudio_DiscPresent()
 {
     if(s_drive){NtClose(s_drive);s_drive=NULL;}
-    if(!vib_open_drive())return false;
+    if(!vib_open_drive()){s_discPresent=false;return false;}
     s_discPresent=vib_read_toc();
-    NtClose(s_drive);s_drive=NULL;
+    if(!s_discPresent){NtClose(s_drive);s_drive=NULL;}
     return s_discPresent;
 }
 
@@ -206,6 +206,7 @@ bool VibAudio_PlayTrack(unsigned index)
     WAVEFORMATEX format;
     unsigned i;
     if(!s_initialized||!s_discPresent)return false;
+    if(!s_drive&&!vib_open_drive())return false;
     track=VibAudio_GetTrack(index);
     if(!track||track->end_lba<=track->start_lba)return false;
     vib_flush_voice();
