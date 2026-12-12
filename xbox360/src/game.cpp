@@ -153,7 +153,7 @@ static bool start_course(VibGame *g)
     unsigned tracks;
     VibGame_ResetLevel(g);
     g->courseMode=mode;
-    g->courseAuto=(mode==VIB_COURSE_IN_ORDER);
+    g->courseAuto=(mode<=VIB_COURSE_GOLD);
     g->speedCourse=(mode>=VIB_COURSE_SPEED_1&&mode<=VIB_COURSE_SPEED_3);
     g->difficulty=(mode<=VIB_COURSE_GOLD)?mode:1;
     g->speedMin=0.0f;g->speedMax=0.0f;g->speedPoints=0;
