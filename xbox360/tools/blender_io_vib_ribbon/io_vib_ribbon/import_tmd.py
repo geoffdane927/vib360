@@ -35,12 +35,17 @@ class TmdParser:
     f = readutil.BinaryFileReader(filepath)
     f.seek(0x8)
     object_count = f.read_uint32()
+    if object_count > 4096:
+      raise TmdImportError(f'Implausible TMD object count: {object_count}')
     objects = [ObjectEntry(f) for _ in range(object_count)]
 
     for i, entry in enumerate(objects):
+      if entry.n_vert > 65535 or entry.n_primitive > 65535:
+        raise TmdImportError(f'Implausible geometry count in object {i}')
       f.seek(entry.vert_top + 0xC)
       vertices = [[v / 0x800 for v in f.read_nint16(4)][:3]
                   for _ in range(entry.n_vert)]
+      edges = []
       faces = []
       f.seek(entry.primitive_top + 0xC)
       for _ in range(entry.n_primitive):
@@ -49,21 +54,27 @@ class TmdParser:
           f.read_nuint8(4)
           pair = f.read_nuint16(2)
           if pair[0] != pair[1]:
-            faces.append(pair)
+            edges.append(tuple(pair))
         elif mode == 0x21:
           f.read_nuint8(4)
-          faces.append(f.read_nuint16(3))
+          faces.append(tuple(f.read_nuint16(3)))
           f.skip(2)
         elif mode == 0x29:
           f.read_nuint8(4)
-          faces.append(list(set(f.read_nuint16(4))))
+          quad = list(dict.fromkeys(f.read_nuint16(4)))
+          if len(quad) >= 3:
+            faces.append(tuple(quad))
         else:
           raise TmdImportError(
             f'Unrecognized primitive mode {hex(mode)} at offset {hex(f.tell() - 1)}')
 
+      for primitive in edges + [index for face in faces for index in face]:
+        if any(index >= len(vertices) for index in primitive) if isinstance(primitive, tuple) else primitive >= len(vertices):
+          raise TmdImportError(f'Primitive references a vertex outside object {i}')
+
       name = f'{self.basename}_m_{i}_{entry.primitive_top:#010x}'
       mesh = bpy.data.meshes.new(name + '_mesh_data')
-      mesh.from_pydata(vertices, [], faces)
+      mesh.from_pydata(vertices, edges, faces)
       mesh.update()
       obj = bpy.data.objects.new(name, mesh)
       bpy.context.scene.collection.objects.link(obj)
@@ -73,6 +84,6 @@ class TmdParser:
 def load(context, filepath):
   try:
     TmdParser().parse(filepath)
-  except (TmdImportError, OSError, ValueError, IndexError) as err:
+  except (TmdImportError, OSError, ValueError, IndexError, EOFError) as err:
     return 'CANCELLED', str(err)
   return 'FINISHED', ''
