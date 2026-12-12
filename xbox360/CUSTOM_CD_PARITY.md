@@ -1,50 +1,81 @@
 # Custom CD course-generation parity
 
+## Reverse-engineering findings
+
+The public PAL decompilation at https://github.com/PawiX25/revib exposes the
+original signal-analysis implementation:
+
+- `AudioStream` mixes stereo CD-DA to mono at 22,050 samples/second.
+- The game analyses 128-sample blocks.
+- `OnsetModule` compares a rolling short energy level (the most recent three
+  blocks) against a long background level (the most recent 31 blocks).
+- It chooses the strongest onset in each script-defined selection window.
+- A later candidate replaces a nearby earlier candidate only when its
+  relative level is at least 1.5 times stronger. Otherwise the earlier peak is
+  kept. A cue is emitted once it is more than twice its scaled road-part period
+  behind the current analysis position.
+- The audio stream delays what is heard by eight seconds, so the game can
+  analyse ahead of playback.
+- The onset detector does not itself choose the obstacle type. It asks the
+  active `RoadPart` selector for the next value. The selector, road-part
+  period, selection period, tempo and effects are supplied by
+  `SCRIPT/SYSTEM3.FSL`.
+
+The Open-Ribbon FSL documentation describes the file as seven sections:
+header, fixed-pattern table, distribution-pattern table, control-segment
+table, pattern-segment table, event-segment table and track-index table. It
+contains six built-in music tracks plus a seventh, very large custom-CD track.
+The custom-CD table is ordered by difficulty; the game chooses random start
+positions for tracks. This is why simply mapping bass/treble energy directly
+to Block/Pit/Loop/Wave, as the current Xbox fallback does, cannot reproduce
+the PS1 output.
+
+References:
+- https://github.com/PawiX25/revib (decompiled PAL game source)
+- https://open-ribbon.github.io/documentation/file-types/fsl/ (SYSTEM3.FSL
+  format notes)
+- https://open-ribbon.github.io/documentation/file-types/tmd/ (model format)
+
 ## What the Xbox branch currently does
 
-The Xbox implementation reads Red Book CD-DA sectors, converts the stereo samples
-to a mono analysis stream, measures short/long energy and a low/high-frequency
-split, and creates obstacle events from peaks. It then plays the selected CD
-track and schedules those events against the CD playback position. This is a
-working *approximation* of the original idea, not a reproduction of the PS1
-algorithm.
+The Xbox implementation reads Red Book CD-DA sectors, converts stereo samples
+to mono, analyses the complete selected track, and builds a playable obstacle
+chart. It currently uses its own fixed selection interval and heuristic
+obstacle classification. It does not yet load the original SYSTEM3.FSL custom
+track, and its audio delay/playback pipeline is not yet a verified match for
+the PS1 eight-second delay.
 
-## What is known about the original
+The generated wireframe character assets are separate from the CD chart
+system. They are original prototypes based on public visual references, not
+the original TMD models.
 
-Public technical/reference material describes Vib-Ribbon as looking ahead at
-the music and selecting interesting frequency/energy changes to create road
-events. The original game's executable and its course-generation scripts are
-the authoritative source for exact thresholds, filters, timing, event
-classification, and track difficulty ordering. Public descriptions are not
-detailed enough to recover those constants or every state transition.
+## What is required for exact PS1-identical custom-CD levels
 
-## Why exact matching cannot honestly be promised yet
+1. The exact PAL `SCRIPT/SYSTEM3.FSL` data (or an independently verified
+   reconstruction of every custom-CD segment, pattern and distribution).
+2. The exact custom-CD track selection/start-position logic, including its
+   random seed and track-order rules.
+3. The original `OnsetModule` processing, including its cue-specific
+   selection windows and periods, with the PS1 fixed-point/integer rounding.
+4. The original `RoadSelector` / `RoadSequence` / `RoadOdds` behavior and
+   their deterministic random state.
+5. The eight-second delayed audio stream and exact relationship between
+   captured samples, heard playback position, video delay and obstacle time.
+6. Regression tests that compare event timestamps, obstacle IDs, segment
+   speeds, gaps, and multi-track ordering against the same CD on a real PS1.
 
-The branch does not contain the original MAIN_G executable, course-generation
-scripts, or a verified set of reference CD tracks with their generated event
-charts. Without those, we cannot compare the Xbox chart event-for-event against
-the PS1. Matching sample rate and reading the same CD sectors is necessary but
-not sufficient: filter coefficients, fixed-point rounding, look-ahead,
-thresholds, peak suppression, event spacing, and track-order scoring all affect
-the resulting level.
+The public decompilation supplies much of the algorithmic source, but the
+SYSTEM3.FSL data itself is an asset stored inside the commercial game disc.
+The public FSL documentation describes its layout and purpose; it does not
+publish the actual table contents. Since this branch does not contain that
+file or a reference PS1-generated chart, it would be dishonest to promise
+identical levels at this stage.
 
-In particular, the current Xbox analyser uses its own thresholds and
-heuristics. Its obstacle chart must not be described as bit-identical or
-one-to-one with a real PS1 level. The built-in Bronze/Silver/Gold course
-adjustments are separate from the custom-track analysis.
+## Current status
 
-## Parity work required
-
-1. Recover/reverse-engineer the original analysis routine and script data from
-   a legally obtained game executable/disc, or obtain a sufficiently detailed
-   public disassembly.
-2. Record exact generated obstacle charts from the PS1 for several known CD
-   tracks, including quiet, percussive, sustained, and highly dynamic material.
-3. Implement the original fixed-point signal path and timing on Xbox 360.
-4. Compare every event timestamp/type and the difficulty/track ordering against
-   the reference output; add regression fixtures.
-5. Verify CD-DA TOC, sector reading, playback synchronization, and track
-   boundaries on the actual Xbox 360 optical drive.
-
-Until those tests pass, custom CDs should play and generate playable courses,
-but exact PS1-identical levels remain unverified.
+- CD-DA reading/playback: implemented, not verified on the user's Xbox 360.
+- Playable custom-track chart: implemented as a fallback approximation.
+- Original signal-analysis algorithm: identified in the public decompilation;
+  Xbox implementation still needs to be brought into full parity.
+- Original custom-CD FSL data and selectors: not present in this repository.
+- Exact PS1-identical custom-CD level generation: **not yet achieved**.
