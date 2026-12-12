@@ -58,6 +58,14 @@ The TOC parser is host-tested, but the SCSI pass-through, DMA allocation, XAM ho
 
 When the tutorial/menu assets and their logic are available, replace PlayStation controller glyphs with Xbox 360 glyphs and update the text/layout for a 16:9 720p presentation. The artwork should explain the same original actions, not invent new gameplay controls. The current branch cannot make this change in the original tutorial yet because `MAIN_K` is not present/decompiled in this repository.
 
+## Microsoft XDK project bootstrap
+
+The repository now includes `vib360_xbox360.sln` and `xbox360/VibRibbon360.vcxproj`, using the Visual Studio 2010 / Microsoft XDK `Xbox 360` platform and its `2010-01` toolset. The first bootstrap title initializes the XDK Direct3D device and polls the Xbox controller. It is a toolchain/deployment smoke-test app, **not** the Vib-Ribbon game.
+
+The post-build event calls `xbox360/deploy-neighborhood.cmd`. That script uses the XDK's `xbcp.exe` to copy the generated `default.xex` to `Hdd1:\\VibRibbon360.xex`, optionally specifying the XDK `DefaultConsole` value. It does not reboot or launch the console. See [xbox360/BUILDING.md](xbox360/BUILDING.md) for setup.
+
+This project has not yet been compiled with the user's installed XDK, because that proprietary toolchain and console are not available in this environment. Its first local build must confirm the exact XDK linker/XEX-image settings and Neighborhood transfer. Do not treat the project file existing as proof of a successful XEX build.
+
 ## Build and test gates
 
 A port is not considered complete until all of these pass:
