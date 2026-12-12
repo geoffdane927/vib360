@@ -63,6 +63,7 @@ void VibGame_ResetLevel(VibGame *g)
     g->speedMax = 0.0f;
     g->speedPoints = 0;
     g->speedScored = 0;
+    g->courseBonus=0;g->finalScore=0;g->highScoreRank=-1;g->newHighScore=false;g->resultsRecorded=false;
     g->paused = false;
     g->gameOver = false;
 }
@@ -198,6 +199,24 @@ static void remove_obstacle(VibGame *g, int index)
     --g->obstacleCount;
 }
 
+static void enter_results(VibGame *g,bool recordScore)
+{
+    static const int rankBonus[4]={30,20,15,0};
+    int i;
+    if(g->resultsRecorded)return;
+    g->courseBonus=g->score*rankBonus[g->playerForm]/100;
+    g->finalScore=g->score+g->courseBonus;
+    g->highScoreRank=-1;g->newHighScore=false;g->resultsRecorded=true;
+    if(recordScore&&g->courseMode>=0&&g->courseMode<9){
+        for(i=0;i<3;i++)if(g->finalScore>g->highScores[g->courseMode][i]){
+            int j;for(j=2;j>i;j--)g->highScores[g->courseMode][j]=g->highScores[g->courseMode][j-1];
+            g->highScores[g->courseMode][i]=g->finalScore;
+            g->highScoreRank=i;g->newHighScore=true;break;
+        }
+    }
+    g->screen=VIB_SCREEN_RESULTS;
+}
+
 static void miss(VibGame *g)
 {
     ++g->misses;
@@ -214,7 +233,7 @@ static void miss(VibGame *g)
     }
     g->playerForm=g->level/3;
     g->playerMove=0;
-    if(g->gameOver)g->screen=VIB_SCREEN_RESULTS;
+    if(g->gameOver)enter_results(g,true);
 }
 
 static void judge(VibGame *g, VibObstacle *o)
@@ -356,7 +375,7 @@ void VibGame_Update(VibGame *g, const XINPUT_GAMEPAD *pad, float dt)
                     g->audioError=0;g->demoMusicMode=VibAudio_PlayDemoMusic();reset_track_state(g);g->screen=VIB_SCREEN_PLAY;
                 }else{
                     g->audioError=2;
-                    g->screen=(g->trackQueueIndex==0)?VIB_SCREEN_MENU:VIB_SCREEN_RESULTS;
+                    if(g->trackQueueIndex==0)g->screen=VIB_SCREEN_MENU;else enter_results(g,false);
                 }
             }
         }
@@ -371,13 +390,13 @@ void VibGame_Update(VibGame *g, const XINPUT_GAMEPAD *pad, float dt)
             if(!VibAudio_IsPlaying() && (VibAudio_GetPositionSeconds()>0.0f||VibAudio_HasError())){
                 bool failed=VibAudio_HasError();
                 VibAudio_Stop();
-                if(failed){g->audioError=3;g->screen=VIB_SCREEN_RESULTS;g->resultTimer=0;break;}
+                if(failed){g->audioError=3;enter_results(g,false);g->resultTimer=0;break;}
                 if(g->trackQueueIndex+1<g->trackQueueCount){
                     ++g->trackQueueIndex;
                     if(begin_queued_track(g))break;
-                    g->audioError=2;g->screen=VIB_SCREEN_RESULTS;g->resultTimer=0;break;
+                    g->audioError=2;enter_results(g,false);g->resultTimer=0;break;
                 }
-                g->screen=VIB_SCREEN_RESULTS;g->resultTimer=0;break;
+                enter_results(g,true);g->resultTimer=0;break;
             }
             g->beatClock=VibAudio_GetPositionSeconds();
             while(g->nextAudioEvent<VibAudio_GetEventCount()){
