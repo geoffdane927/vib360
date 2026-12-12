@@ -95,6 +95,7 @@ static void reset_track_state(VibGame *g)
     g->nextAudioEvent=0;
     g->actionTimer=0;
     g->stumbleTimer=0;
+    g->playerMove=0;
     g->rumbleTimer=0;g->rumbleStrength=0;
     g->pressCount=0;
     g->pressBonus=0;
@@ -212,6 +213,7 @@ static void miss(VibGame *g)
         else g->gameOver=true;
     }
     g->playerForm=g->level/3;
+    g->playerMove=0;
     if(g->gameOver)g->screen=VIB_SCREEN_RESULTS;
 }
 
@@ -239,6 +241,7 @@ static void judge(VibGame *g, VibObstacle *o)
             g->combo=0;g->missesInStage=0;
         }
     }
+    g->playerMove=(unsigned)o->type;
     g->actionTimer=30;g->stumbleTimer=0;
     g->rumbleTimer=0;g->rumbleStrength=0;
     VibAudio_PlayEffect(true,(unsigned)g->chain);
