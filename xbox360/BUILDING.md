@@ -11,7 +11,7 @@ The XDK project is separate from the original MIPS/PSY-Q decompilation Makefile.
 - 720p vector-rendered title, menu, tutorial, analysis, gameplay, pause, and results screens.
 - Block, loop, wave, pit, and combined obstacles with Xbox controller mappings.
 - Score/combo and Vibri form progression.
-- Demo course and music-CD course selection.
+- Demo course with generated music and music-CD course selection.\n- Synthesized hit/miss feedback tones.
 - CD track analysis, raw-sector streaming, and XAudio2 playback source code.
 
 This is an in-progress native port/reimplementation. It is not yet a verified complete recreation of the original game. The original `MAIN_G` / `MAIN_K` code and original licensed song assets are not present in the public source.
