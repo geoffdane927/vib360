@@ -48,3 +48,8 @@ Not yet verified:
 - Timing accuracy against reference gameplay.
 
 A host parser test does not validate the optical-drive or XAudio2 path. The hardware path must be tested on the user's console after the native XDK project is built.
+
+
+## Xbox 360 PCM byte order
+
+The raw READ CD sectors are treated as little-endian CD-DA PCM by the analyzer, which decodes each sample explicitly. Before a sector buffer is submitted to the Xbox 360 XAudio2 voice, its 16-bit samples are byte-swapped into the console's expected sample order. The conversion is applied only to playback buffers; the analyzer always sees the original sector bytes.
