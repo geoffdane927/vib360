@@ -36,6 +36,47 @@ References:
   format notes)
 - https://open-ribbon.github.io/documentation/file-types/tmd/ (model format)
 
+## Updated Xbox implementation
+
+The Xbox branch now ports the important structure of the decompiled PS1
+`OnsetModule` / `PeakPicker` instead of using bass/treble heuristics:
+
+- Samples are processed in 128-sample blocks at 22,050 Hz.
+- The rolling history is 32 blocks. The short accumulator subtracts the block
+  four positions behind; the long accumulator subtracts the oldest history
+  block, matching the decompiled ring-buffer indexing.
+- Each selection window retains its strongest short/long energy ratio.
+- The candidate replacement rule uses the original 1.5x comparison.
+- A pending cue is committed once it is more than twice its road-part period
+  behind the analysis position.
+- Obstacle values use the documented FSL enum order: Block, Pit, Loop, Wave,
+  then the six two-obstacle combinations.
+- Distribution selection uses the original LCG constants
+  (1664525 and 1013904223) and the original high-32-bit weighted-pick method.
+- Fixed patterns repeat in order; distribution patterns retain deterministic
+  per-pattern random state.
+
+Because the actual custom-CD FSL table data is unavailable, the new
+`xbox360/src/custom_course.cpp` supplies twelve estimated difficulty tiers.
+Each tier has its own road period, selection window, fixed/distribution
+selector, and obstacle probabilities. A deterministic seed derived from the
+disc track's TOC boundaries chooses the starting difficulty tier, then the
+course progresses toward harder tiers over the duration of the track. This
+makes the same disc track produce the same chart on each run.
+
+The estimated tables are intentionally data-driven and isolated in
+`custom_course.cpp`, so they can be replaced later if verified FSL values
+become available. The Xbox project now compiles this module as part of
+`VibRibbon360.vcxproj`.
+
+This is a much closer structural approximation than the previous energy-band
+classifier, but it is not a byte-for-byte reconstruction of SYSTEM3.FSL.
+The retail script's exact segment boundaries, fixed patterns, cumulative
+probabilities, speed curves, event effects, random start-time range, and
+multi-track start-index assignment remain estimated. The Xbox offline
+analysis also analyses the whole track before playback rather than using the
+PS1's verified eight-second delayed analysis/playback pipeline.
+
 ## What the Xbox branch currently does
 
 The Xbox implementation reads Red Book CD-DA sectors, converts stereo samples
@@ -75,10 +116,7 @@ identical levels at this stage.
 ## Current status
 
 - CD-DA reading/playback: implemented, not verified on the user's Xbox 360.
-- Playable custom-track chart: implemented as a fallback approximation.
-- Original 128-sample onset-analysis core: its rolling 32-block history and
-  peak/candidate state are now represented in the Xbox source. The Xbox build
-  currently uses fallback 0.75 s selection / 0.5 s cue periods, not the
-  SYSTEM3.FSL cue-specific values.
-- Original custom-CD FSL data and selectors: not present in this repository.
+- Playable custom-track chart: implemented using a deterministic estimated FSL-style course table.
+- Original 128-sample onset-analysis and peak-picker control flow: ported from the public decompilation, with estimated road-part periods.
+- Original custom-CD FSL data: not present in this repository; the twelve-tier table in `custom_course.cpp` is an explicit approximation.
 - Exact PS1-identical custom-CD level generation: **not yet achieved**.
