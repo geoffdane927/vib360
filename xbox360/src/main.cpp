@@ -290,7 +290,11 @@ void __cdecl main()
 {
     XINPUT_STATE pad; LARGE_INTEGER frequency,last,now;
     XInitDevices(0,NULL); VibGame_Init(&g_game);
-    if(VibAudio_Initialize())VibGame_SetAudioDisc(&g_game,VibAudio_DiscPresent(),VibAudio_GetTrackCount());
+    if(VibAudio_Initialize()){
+        bool discReady=VibAudio_DiscPresent();
+        unsigned trackCount=VibAudio_GetTrackCount();
+        VibGame_SetAudioDisc(&g_game,discReady,trackCount);
+    }
     if(!InitializeVideo()){VibAudio_Shutdown();return;}
     QueryPerformanceFrequency(&frequency);QueryPerformanceCounter(&last);
     while(g_game.running){
