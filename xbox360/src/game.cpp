@@ -239,7 +239,7 @@ static void judge(VibGame *g, VibObstacle *o)
             g->combo=0;g->missesInStage=0;
         }
     }
-    g->actionTimer=18;g->stumbleTimer=0;
+    g->actionTimer=30;g->stumbleTimer=0;
     g->rumbleTimer=0;g->rumbleStrength=0;
     VibAudio_PlayEffect(true,(unsigned)g->chain);
     o->passed=1;
