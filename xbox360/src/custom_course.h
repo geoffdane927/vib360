@@ -9,6 +9,7 @@ struct VibCourseProfile {
     int patternType;       /* 0 = break, 1 = fixed sequence, 2 = distribution */
     unsigned patternIndex;
     unsigned difficulty;
+    int speedPercent;
 };
 
 void VibCourse_Reset(unsigned seed, int totalSamples);
