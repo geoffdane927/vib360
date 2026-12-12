@@ -318,6 +318,8 @@ static void render()
         text("STAGE",65,140,2,white);number(g_game.level/3,buf);text(buf,165,140,2,yellow);
         text("MISSES",65,170,2,white);number(g_game.missesInStage,buf);text(buf,165,170,2,pink);
         text("OF 3",195,170,2,white);
+        quad(65,195,100,4,D3DCOLOR_XRGB(55,65,80));
+        quad(65,195,100.0f*(float)g_game.missesInStage/3.0f,4,pink);
         {float pos=g_game.audioMode?VibAudio_GetPositionSeconds():VibAudio_GetDemoPositionSeconds();
          float duration=g_game.audioMode?VibAudio_GetDurationSeconds():8.0f;
          float fraction=duration>0.0f?pos/duration:0.0f;
@@ -331,6 +333,8 @@ static void render()
             if(speedProgress>100)speedProgress=100;
             text("SPEED COURSE",825,45,2,cyan);
             number(speedProgress,buf);text(buf,825,75,3,yellow);text("PERCENT",885,75,2,white);
+            quad(825,105,210,5,D3DCOLOR_XRGB(55,65,80));
+            quad(825,105,210.0f*(float)speedProgress/100.0f,5,cyan);
         }
         if(g_game.audioMode){
             const VibCdTrack *track=VibAudio_GetTrack((unsigned)g_game.cdTrackIndex);
