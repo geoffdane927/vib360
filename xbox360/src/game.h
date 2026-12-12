@@ -23,7 +23,6 @@ struct VibGame {
     int combo;
     int bestCombo;
     int misses;
-    int level;
     int selectedTrack;
     int cdTrackIndex;
     unsigned cdTrackCount;
@@ -33,17 +32,11 @@ struct VibGame {
     unsigned nextAudioEvent;
     int tutorialPage;
     int playerForm;
-    int playerPose;
-    int playerJump;
-    int playerDuck;
-    int playerFlip;
     int resultTimer;
-    float playerY;
     float speed;
     float distance;
     float beatClock;
     float beatPeriod;
-    float spawnClock;
     float animationClock;
     DWORD previousButtons;
     DWORD pressed;
