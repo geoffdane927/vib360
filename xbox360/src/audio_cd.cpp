@@ -445,7 +445,7 @@ void VibAudio_PlayEffect(bool success,unsigned combo)
     buffer.AudioBytes=4410*2*sizeof(SHORT);buffer.pAudioData=(const BYTE *)s_effectPcm;buffer.pContext=&s_effectSlot;
     if(FAILED(s_effectVoice->SubmitSourceBuffer(&buffer))){InterlockedExchange(&s_effectSlot.free,1);return;}
     if(!s_effectStarted){
-        if(FAILED(s_effectVoice->Start(0,0))){InterlockedExchange(&s_effectSlot.free,1);return;}
+        if(FAILED(s_effectVoice->Start(0,0))){s_effectVoice->FlushSourceBuffers();InterlockedExchange(&s_effectSlot.free,1);return;}
         s_effectStarted=true;
     }
 }
