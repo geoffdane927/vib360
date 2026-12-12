@@ -407,7 +407,7 @@ static void vib_audio_pump()
         if(FAILED(s_voice->SubmitSourceBuffer(&audio))){
             InterlockedExchange(&b->free,1);
             InterlockedExchange(&s_audioError,1);
-            s_playing=false;
+            InterlockedExchange(&s_playing,0);
             return;
         }
         s_nextLba+=sectors;
