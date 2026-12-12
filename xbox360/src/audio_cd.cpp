@@ -190,6 +190,7 @@ bool VibAudio_Initialize()
 {
     HANDLE module=NULL;
     void *address=NULL;
+    WAVEFORMATEX effectFormat;
     unsigned i;
     if(s_initialized)return true;
     if(FAILED(XAudio2Create(&s_engine,0,XAUDIO2_DEFAULT_PROCESSOR)))return false;
@@ -205,7 +206,10 @@ bool VibAudio_Initialize()
         return false;
     s_deviceIo=(VibDeviceIoControl)address;
     s_effectSlot.data=(BYTE *)s_effectPcm;s_effectSlot.free=1;
-    if(FAILED(s_engine->CreateSourceVoice(&s_effectVoice,&(WAVEFORMATEX){WAVE_FORMAT_PCM,2,44100,176400,4,16,0},0,XAUDIO2_DEFAULT_FREQ_RATIO,&s_callback,NULL,NULL)))s_effectVoice=NULL;
+    ZeroMemory(&effectFormat,sizeof(effectFormat));
+    effectFormat.wFormatTag=WAVE_FORMAT_PCM;effectFormat.nChannels=2;effectFormat.nSamplesPerSec=44100;
+    effectFormat.nAvgBytesPerSec=176400;effectFormat.nBlockAlign=4;effectFormat.wBitsPerSample=16;
+    if(FAILED(s_engine->CreateSourceVoice(&s_effectVoice,&effectFormat,0,XAUDIO2_DEFAULT_FREQ_RATIO,&s_callback,NULL,NULL)))s_effectVoice=NULL;
     s_initialized=true;
     return true;
 }
@@ -416,7 +420,7 @@ void VibAudio_PlayEffect(bool success,unsigned combo)
         SHORT sample=(SHORT)(sinf(6.2831853f*frequency*(float)i/44100.0f)*5200.0f*envelope);
         s_effectPcm[i*2]=sample;s_effectPcm[i*2+1]=sample;
     }
-    ZeroMemory(&buffer,sizeof(buffer));buffer.Flags=XAUDIO2_END_OF_STREAM;
+    ZeroMemory(&buffer,sizeof(buffer));
     buffer.AudioBytes=sizeof(s_effectPcm);buffer.pAudioData=(const BYTE *)s_effectPcm;buffer.pContext=&s_effectSlot;
     if(FAILED(s_effectVoice->SubmitSourceBuffer(&buffer))){InterlockedExchange(&s_effectSlot.free,1);return;}
     if(!s_effectStarted){s_effectVoice->Start(0,0);s_effectStarted=true;}
