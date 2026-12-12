@@ -43,6 +43,6 @@ The game rescans the disc when starting a course. In the menu, use X to rescan m
 
 ## Audio-driven courses
 
-The audio-CD analyzer scans sectors and estimates total RMS energy, positive energy changes, and low-/high-frequency energy. Those features choose single or combined roads and timestamp them in the track. During playback, the chart is scheduled from XAudio2's sample clock so obstacle timing follows the music.
+The audio-CD analyzer downsamples CD-DA to 22.05 kHz mono, processes 128-sample blocks, and selects onset peaks by comparing recent power against a longer background window. Low-/high-frequency energy at each selected peak chooses a single or combined road. During playback, the chart is scheduled from XAudio2's sample clock so obstacle timing follows the music.
 
 This is an independent approximation of the original music-to-road generation. The proprietary original signal-analysis routine and original licensed audio are not included in this repository.
