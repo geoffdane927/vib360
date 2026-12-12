@@ -182,8 +182,10 @@ static void render()
             text(g_game.difficulty==0?"BRONZE":(g_game.difficulty==1?"SILVER":"GOLD"),600,585,3,yellow);
             text("LEFT RIGHT CHANGE",450,625,3,white);
         }
-        if(g_game.cdTrackCount){text("LEFT RIGHT CHOOSE TRACK",390,585,3,cyan);number(g_game.cdTrackIndex+1,buf);text("TRACK",535,625,3,white);text(buf,640,625,3,yellow);text("Y DIFFICULTY",800,625,3,pink);}
-        else text("INSERT AUDIO CD THEN PRESS A",380,585,3,pink);
+        if(g_game.selectedTrack==2){
+            if(g_game.cdTrackCount){text("LEFT RIGHT CHOOSE TRACK",390,585,3,cyan);number(g_game.cdTrackIndex+1,buf);text("TRACK",535,625,3,white);text(buf,640,625,3,yellow);text("Y DIFFICULTY",800,625,3,pink);}
+            else text("INSERT AUDIO CD THEN PRESS A",380,585,3,pink);
+        }
         text("B BACK",550,575,3,pink);
     } else if(g_game.screen==VIB_SCREEN_TUTORIAL){
         text("HOW TO PLAY",455,95,7,white);
@@ -198,6 +200,8 @@ static void render()
     } else if(g_game.screen==VIB_SCREEN_PLAY){
         text("SCORE",65,45,3,white);number(g_game.score,buf);text(buf,65,75,4,yellow);
         text("COMBO",1050,45,3,white);number(g_game.combo,buf);text(buf,1050,75,4,pink);
+        text("FORM",560,45,3,white);
+        text(g_game.playerForm==0?"RABBIT":(g_game.playerForm==1?"QUEEN":(g_game.playerForm==2?"FROG":"WORM")),560,75,3,yellow);
         {int road;float px=70.0f,py=ribbonY(px);for(road=1;road<=64;road++){float nx=70.0f+road*17.8f,ny=ribbonY(nx);line(px,py,nx,ny,cyan);px=nx;py=ny;}}
         for(i=0;i<g_game.obstacleCount;i++)draw_obstacle(&g_game.obstacles[i]);
         draw_player();
