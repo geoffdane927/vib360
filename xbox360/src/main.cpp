@@ -250,7 +250,9 @@ static void render()
         }
         if(g_game.selectedCourse==VIB_COURSE_ONE_TRACK||
            (g_game.selectedCourse>=VIB_COURSE_SPEED_1&&g_game.selectedCourse<=VIB_COURSE_SPEED_3)){
-            number(g_game.cdTrackIndex+1,buf);number((int)g_game.cdTrackCount,countbuf);
+            {const VibCdTrack *selected=VibAudio_GetTrack((unsigned)g_game.cdTrackIndex);
+             number(selected?(int)selected->number:g_game.cdTrackIndex+1,buf);}
+            number((int)g_game.cdTrackCount,countbuf);
             text("TRACK",390,610,3,cyan);text(buf,500,610,3,yellow);
             text("OF",550,610,3,white);text(countbuf,590,610,3,yellow);
             text("LEFT RIGHT CHOOSE TRACK - X RESCAN",330,650,3,cyan);
