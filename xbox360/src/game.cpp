@@ -176,7 +176,7 @@ void VibGame_Update(VibGame *g, const XINPUT_GAMEPAD *pad, float dt)
             const float lead=(1280.0f-VIB_PLAYER_X)/g->speed;
             const VibAudioEvent *event;
             VibAudio_Update();
-            if(!VibAudio_IsPlaying() && VibAudio_GetPositionSeconds()>0.0f){VibAudio_Stop();g->screen=VIB_SCREEN_RESULTS;break;}
+            if(!VibAudio_IsPlaying() && (VibAudio_GetPositionSeconds()>0.0f||VibAudio_HasError())){VibAudio_Stop();g->screen=VIB_SCREEN_RESULTS;break;}
             g->beatClock=VibAudio_GetPositionSeconds();
             while(g->nextAudioEvent<VibAudio_GetEventCount()){
                 float remaining;
