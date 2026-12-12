@@ -272,7 +272,7 @@ static void render()
         static const char *courseNames[VIB_COURSE_COUNT]={
             "BRONZE - AUTO","SILVER - AUTO","GOLD - AUTO","ONE TRACK",
             "ALL TRACKS","SPEED COURSE 1","SPEED COURSE 2","SPEED COURSE 3",
-            "IN ORDER","TUTORIAL"
+            "IN ORDER","TUTORIAL","OPTIONS"
         };
         text("SELECT COURSE",460,75,6,white);
         text("UP DOWN SELECT   A START   B BACK",385,120,2,white);
@@ -321,6 +321,14 @@ static void render()
         if(g_game.tutorialPage==4){text("BUILD A CHAIN WITH CLEAN HITS",245,235,4,cyan);text("18 HITS REACH QUEEN FORM",285,300,4,yellow);text("MISSES BREAK YOUR CHAIN AND REVERSE EVOLUTION",130,350,3,pink);}
         draw_controller(640,465,g_game.tutorialPage);
         text("A NEXT     B PREVIOUS",405,625,4,white);
+    } else if(g_game.screen==VIB_SCREEN_OPTIONS){
+        text("OPTIONS",510,100,7,white);
+        text("UP DOWN SELECT   LEFT RIGHT CHANGE",350,155,3,white);
+        text("SOUND EFFECTS",400,260,4,g_game.optionSelection==0?yellow:white);
+        text(g_game.soundEffectsEnabled?"ON":"OFF",790,260,4,g_game.soundEffectsEnabled?cyan:pink);
+        text("CONTROLLER VIBRATION",400,345,4,g_game.optionSelection==1?yellow:white);
+        text(g_game.vibrationEnabled?"ON":"OFF",790,345,4,g_game.vibrationEnabled?cyan:pink);
+        text("B BACK",550,600,4,white);
     } else if(g_game.screen==VIB_SCREEN_ANALYZING){
         char progress[24];int pct=(int)(VibAudio_AnalysisProgress()*100.0f);
         text("ANALYZING AUDIO CD",370,190,7,white);
@@ -410,7 +418,7 @@ void __cdecl main()
         VibGame_Update(&g_game,&pad.Gamepad,dt);
         {
             XINPUT_VIBRATION vibration;ZeroMemory(&vibration,sizeof(vibration));
-            if(g_game.rumbleTimer>0){vibration.wLeftMotorSpeed=g_game.rumbleStrength;vibration.wRightMotorSpeed=g_game.rumbleStrength;}
+            if(g_game.vibrationEnabled&&g_game.rumbleTimer>0){vibration.wLeftMotorSpeed=g_game.rumbleStrength;vibration.wRightMotorSpeed=g_game.rumbleStrength;}
             XInputSetState(0,&vibration);
         }
         render();
