@@ -63,7 +63,9 @@ public:
         if(buffer) InterlockedExchange(&buffer->free,1);
     }
     void STDMETHODCALLTYPE OnLoopEnd(void *) {}
-    void STDMETHODCALLTYPE OnVoiceError(void *,HRESULT) {}
+    void STDMETHODCALLTYPE OnVoiceError(void *,HRESULT) {
+        InterlockedExchange(&s_callbackError,1);
+    }
 };
 
 static IXAudio2 *s_engine=NULL;
@@ -73,6 +75,7 @@ static IXAudio2SourceVoice *s_effectVoice=NULL;
 static IXAudio2SourceVoice *s_demoVoice=NULL;
 static BYTE *s_demoData=NULL;
 static volatile LONG s_demoPlaying=0,s_demoPaused=0;
+static volatile LONG s_callbackError=0;
 static VibAudioCallback s_callback;
 static VibAudioBuffer s_effectSlot;
 static SHORT *s_effectPcm=NULL;
@@ -398,6 +401,7 @@ bool VibAudio_PlayTrack(unsigned index)
     s_paused=0;
     for(i=0;i<VIB_AUDIO_BUFFER_COUNT;i++)InterlockedExchange(&s_buffers[i].free,1);
     InterlockedExchange(&s_audioError,0);
+    InterlockedExchange(&s_callbackError,0);
     InterlockedExchange(&s_playing,1);
     InterlockedExchange(&s_workerStop,0);
     s_worker=CreateThread(NULL,0,(LPTHREAD_START_ROUTINE)vib_audio_worker,NULL,0,NULL);
@@ -417,6 +421,11 @@ bool VibAudio_PlayTrack(unsigned index)
 static void vib_audio_pump()
 {
     unsigned i;
+    if(InterlockedCompareExchange(&s_callbackError,0,0)){
+        InterlockedExchange(&s_audioError,1);
+        InterlockedExchange(&s_playing,0);
+        return;
+    }
     if(!InterlockedCompareExchange(&s_playing,0,0)||InterlockedCompareExchange(&s_paused,0,0)||!s_voice||!s_drive)return;
     for(i=0;i<VIB_AUDIO_BUFFER_COUNT&&s_nextLba<s_endLba;i++){
         VibAudioBuffer *b=&s_buffers[i];
@@ -495,7 +504,7 @@ void VibAudio_Resume(){
 }
 
 bool VibAudio_IsPlaying(){return InterlockedCompareExchange(&s_playing,0,0)!=0;}
-bool VibAudio_HasError(){return InterlockedCompareExchange(&s_audioError,0,0)!=0;}
+bool VibAudio_HasError(){return InterlockedCompareExchange(&s_audioError,0,0)!=0||InterlockedCompareExchange(&s_callbackError,0,0)!=0;}
 bool VibAudio_IsDemoPlaying(){return InterlockedCompareExchange(&s_demoPlaying,0,0)!=0;}
 float VibAudio_GetDemoPositionSeconds(){XAUDIO2_VOICE_STATE state;if(!s_demoVoice)return 0.0f;s_demoVoice->GetState(&state,0);return (float)state.SamplesPlayed/44100.0f;}
 void VibAudio_StopDemoMusic()
