@@ -137,10 +137,15 @@ static void render()
         circle(640,300,92,white);
     } else if(g_game.screen==VIB_SCREEN_MENU){
         text("VIB RIBBON",490,110,8,white);
-        text("START GAME",420,280,5,g_game.selectedTrack?white:yellow);
+        text("START GAME",420,280,5,g_game.selectedTrack==0?yellow:white);
         text("TUTORIAL",420,370,5,g_game.selectedTrack==1?yellow:white);
         text("PLAY AUDIO CD",420,460,5,g_game.selectedTrack==2?yellow:white);
-        text("UP DOWN SELECT - A CONFIRM",340,545,3,cyan);
+        text("UP DOWN SELECT - A CONFIRM",340,535,3,cyan);
+        if(g_game.selectedTrack==0){
+            text("DIFFICULTY",440,585,3,cyan);
+            text(g_game.difficulty==0?"BRONZE":(g_game.difficulty==1?"SILVER":"GOLD"),600,585,3,yellow);
+            text("LEFT RIGHT CHANGE",450,625,3,white);
+        }
         if(g_game.cdTrackCount){text("LEFT RIGHT CHOOSE TRACK",390,585,3,cyan);number(g_game.cdTrackIndex+1,buf);text("TRACK",535,625,3,white);text(buf,640,625,3,yellow);}
         else text("INSERT AUDIO CD THEN PRESS A",380,585,3,pink);
         text("B BACK",550,575,3,pink);
