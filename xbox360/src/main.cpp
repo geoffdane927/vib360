@@ -133,8 +133,12 @@ static void draw_player()
     const float phase=g_game.animationClock*11.0f;
     const float stride=sinf(phase)*13.0f;
     const float ground=ribbonY(248.0f);
+    float action=0.0f;
     float y=ground-40.0f+fabsf(sinf(phase))*2.5f;
-    if(g_game.actionTimer>0)y-=sinf((float)g_game.actionTimer*0.17f)*10.0f;
+    if(g_game.actionTimer>0)action=sinf((30.0f-(float)g_game.actionTimer)*(3.14159265f/30.0f));
+    if(g_game.playerMove&VIB_OBS_PIT)y-=18.0f*action;
+    else if(g_game.actionTimer>0)y-=6.0f*action;
+    if(g_game.playerMove&VIB_OBS_LOOP)y+=5.0f*action;
     if(g_game.stumbleTimer>0)y+=sinf((float)g_game.stumbleTimer*0.55f)*9.0f;
     if(g_game.playerForm==3){
         line(224,y+18,235,y+9,white);line(235,y+9,247,y+16,white);
@@ -149,10 +153,17 @@ static void draw_player()
         circle(240,y-24,2,black);circle(262,y-24,2,black);
         line(235,y+18,220,y+31,white);line(220,y+31,210,y+31,white);
         line(264,y+18,280,y+31,white);line(280,y+31,290,y+31,white);
-        line(238,y+3,226,y+14,white);line(262,y+3,274,y+14,white);
+        if(g_game.playerMove&VIB_OBS_BLOCK){
+            line(238,y+2,220,y-8,white);line(220,y-8,207,y-8,white);
+            line(260,y+2,280,y-8,white);line(280,y-8,293,y-8,white);
+        }else if(g_game.playerMove&VIB_OBS_WAVE){
+            line(262,y+2,275,y-9,white);line(275,y-9,278,y-28,white);
+        }else{
+            line(238,y+3,226,y+14,white);line(262,y+3,274,y+14,white);
+        }
         return;
     }
-    /* Vibri's rabbit form: a simple animated white-line character. */
+    /* Vibri's rabbit form; the four road actions use distinct poses. */
     if(g_game.stumbleTimer>0){
         line(230,y-18,214,y-36,white);line(214,y-36,229,y-30,white);
         line(267,y-18,286,y-36,white);line(286,y-36,271,y-30,white);
@@ -167,14 +178,23 @@ static void draw_player()
     line(235,y-15,220,y-19,white);line(235,y-10,219,y-10,white);
     line(265,y-15,280,y-19,white);line(265,y-10,281,y-10,white);
     circle(274,y+9,5,white);
-    line(243,y-1,228,y+8+stride*.25f,white);
-    line(228,y+8+stride*.25f,219,y+19+stride*.25f,white);
-    line(257,y-1,271,y+8-stride*.25f,white);
-    line(271,y+8-stride*.25f,280,y+19-stride*.25f,white);
-    line(245,y+22,235+stride,y+34,white);
-    line(235+stride,y+34,224+stride,y+34,white);
-    line(255,y+22,265-stride,y+34,white);
-    line(265-stride,y+34,276-stride,y+34,white);
+    {
+        float lx=228,ly=y+8+stride*.25f,lhand=219,lhandY=y+19+stride*.25f;
+        float rx=271,ry=y+8-stride*.25f,rhand=280,rhandY=y+19-stride*.25f;
+        if(g_game.playerMove&VIB_OBS_BLOCK){lx=224;ly=y-6;lhand=210;lhandY=y-6;rx=276;ry=y-6;rhand=290;rhandY=y-6;}
+        if(g_game.playerMove&VIB_OBS_LOOP){lx=240;ly=y+7;lhand=250;lhandY=y+15;rx=260;ry=y+7;rhand=250;rhandY=y+15;}
+        if(g_game.playerMove&VIB_OBS_WAVE){rx=270;ry=y-12;rhand=280;rhandY=y-32;}
+        line(243,y-1,lx,ly,white);line(lx,ly,lhand,lhandY,white);
+        line(257,y-1,rx,ry,white);line(rx,ry,rhand,rhandY,white);
+    }
+    if(g_game.playerMove&VIB_OBS_LOOP)ellipse(250,y+8,25,27,white);
+    {
+        float lk=235+stride,rk=265-stride,footL=224+stride,footR=276-stride;
+        float kneeY=y+34,footY=y+34;
+        if(g_game.playerMove&VIB_OBS_PIT){lk=240;rk=260;footL=230;footR=270;kneeY=y+25;footY=y+32;}
+        line(245,y+22,lk,kneeY,white);line(lk,kneeY,footL,footY,white);
+        line(255,y+22,rk,kneeY,white);line(rk,kneeY,footR,footY,white);
+    }
     if(g_game.playerForm==0){
         line(236,y-56,218,y-68,white);line(218,y-68,226,y-45,white);
         line(264,y-56,282,y-68,white);line(282,y-68,274,y-45,white);
