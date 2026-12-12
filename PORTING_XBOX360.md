@@ -16,9 +16,9 @@ The Xbox project includes:
 - Title, mode menu, four-page controller tutorial with an Xbox controller diagram, audio-analysis screen, gameplay, pause, and results screens.
 - An animated Vibri-style line character with Rabbit, Queen, Frog, and Worm forms.
 - A ribbon course with block, loop, wave, pit, and combined obstacles.
-- Xbox mappings: **LB = block, RB = loop, X = wave, D-pad Down = pit**. Combined obstacles require both inputs on the same frame.
-- Timing windows, score/combo, Queen Vibri bonus form, Rabbit-to-Frog-to-Worm degradation, recovery, and game-over on a hit while in Worm form.
-- Bronze, Silver, and Gold difficulty modes.
+- Xbox mappings: **LB/LT = block, RB/RT = loop, D-pad Up/Down = pit, Y/A = wave**. Combined obstacles accept their required actions sequentially within the timing window.
+- Approximately 0.2-second timing windows, early-press bonuses, single/double road scoring, a ten-hit chain bonus, Queen-form score doubling, 18-hit evolution, staged form degradation, and game-over after the final Worm stage.
+- Bronze, Silver, and Gold difficulty modes, plus controller vibration on misses.
 - A deterministic demo course with an original generated 120-BPM music loop and synthesized hit/miss tones.
 - Audio-CD track selection and waveform-derived obstacle charts for the selected audio track.
 - Demo and CD playback clocks based on XAudio2 sample counts, with pause/resume.
