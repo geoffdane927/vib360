@@ -41,6 +41,7 @@ void VibGame_ResetLevel(VibGame *g)
     g->audioError = 0;
     g->demoMusicMode = false;
     g->paused = false;
+    g->gameOver = false;
 }
 
 void VibGame_SetAudioDisc(VibGame *g, bool ready, unsigned tracks)
@@ -76,7 +77,7 @@ static void miss(VibGame *g)
     if(g->playerForm==1)g->playerForm=0;
     else if(g->playerForm==0)g->playerForm=2;
     else if(g->playerForm==2)g->playerForm=3;
-    else g->screen=VIB_SCREEN_RESULTS;
+    else {g->gameOver=true;g->screen=VIB_SCREEN_RESULTS;}
 }
 
 static void judge(VibGame *g, VibObstacle *o)
