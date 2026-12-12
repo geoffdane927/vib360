@@ -1,6 +1,6 @@
 # Xbox 360 port status
 
-This branch contains a native Xbox 360 game implementation under `xbox360/src/`. It is no longer a D3D/controller smoke test. It remains an **in-progress port/reimplementation**, not a verified release: the public PS1 decompilation does not contain the original gameplay executable, tutorial executable, or all of the assets needed for a bit-faithful port.
+This branch contains a native Xbox 360 game implementation under `xbox360/src/`. It is no longer a D3D/controller smoke test. It remains an **in-progress reimplementation**, not a verified one-to-one port: the original disc assets, course scripts, and full presentation are not included in this branch.
 
 ## Source limitation
 
@@ -13,7 +13,7 @@ The Xbox target therefore has its own native game loop and platform services. Th
 The Xbox project includes:
 
 - 720p Direct3D 9 shader-based vector rendering with a batched line/quad renderer and a small bitmap font. The pre-build step compiles the vertex/pixel shaders with the XDK `fxc.exe`.
-- Title, mode menu, five-page controller tutorial with an Xbox controller diagram, audio-analysis screen, gameplay, pause, and results screens.
+- Title, course menu, five-page controller tutorial with an Xbox controller diagram, sound/vibration options, audio-analysis screen, gameplay, pause, results, and replay screens.
 - An animated Vibri-style line character with Rabbit, Queen, Frog, and Worm forms.
 - A ribbon course with block, loop, wave, pit, and combined obstacles.
 - Xbox mappings: **LB/LT = block, RB/RT = loop, D-pad Up/Down = pit, Y/A = wave**. Combined obstacles accept their required actions sequentially within the timing window.
