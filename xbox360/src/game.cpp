@@ -1,6 +1,7 @@
 #include "game.h"
 #include <string.h>
 #include <stdlib.h>
+#include "audio_cd.h"
 
 static const float VIB_SCREEN_WIDTH = 1280.0f;
 static const float VIB_PLAYER_X = 260.0f;
@@ -38,10 +39,19 @@ void VibGame_ResetLevel(VibGame *g)
     g->speed = 330.0f;
     g->playerY = 0.0f;
     g->playerForm = 0;
+    g->audioMode = false;
     g->playerJump = 0;
     g->playerDuck = 0;
     g->playerFlip = 0;
     g->paused = false;
+}
+
+void VibGame_SetAudioDisc(VibGame *g, bool ready, unsigned tracks)
+{
+    g->cdReady=ready;
+    g->cdTrackCount=tracks;
+    if(g->cdTrackCount==0)g->cdTrackIndex=0;
+    else if(g->cdTrackIndex>=(int)g->cdTrackCount)g->cdTrackIndex=0;
 }
 
 void VibGame_Init(VibGame *g)
@@ -107,12 +117,21 @@ void VibGame_Update(VibGame *g, const XINPUT_GAMEPAD *pad, float dt)
             g->screen = VIB_SCREEN_MENU;
         break;
     case VIB_SCREEN_MENU:
-        if (pressed(g, XINPUT_GAMEPAD_DPAD_UP) || pressed(g, XINPUT_GAMEPAD_DPAD_DOWN))
-            g->selectedTrack = 1 - g->selectedTrack;
+        if (pressed(g, XINPUT_GAMEPAD_DPAD_UP)) g->selectedTrack=(g->selectedTrack+2)%3;
+        if (pressed(g, XINPUT_GAMEPAD_DPAD_DOWN)) g->selectedTrack=(g->selectedTrack+1)%3;
+        if(g->selectedTrack==2 && g->cdTrackCount){
+            if(pressed(g,XINPUT_GAMEPAD_DPAD_LEFT))g->cdTrackIndex=(g->cdTrackIndex+(int)g->cdTrackCount-1)%(int)g->cdTrackCount;
+            if(pressed(g,XINPUT_GAMEPAD_DPAD_RIGHT))g->cdTrackIndex=(g->cdTrackIndex+1)%(int)g->cdTrackCount;
+        }
         if (pressed(g, XINPUT_GAMEPAD_A) || pressed(g, XINPUT_GAMEPAD_START)) {
             if (g->selectedTrack == 1) {
                 g->tutorialPage = 0;
                 g->screen = VIB_SCREEN_TUTORIAL;
+            } else if(g->selectedTrack==2) {
+                if(!g->cdReady) VibGame_SetAudioDisc(g,VibAudio_DiscPresent(),VibAudio_GetTrackCount());
+                if(g->cdReady && VibAudio_PlayTrack((unsigned)g->cdTrackIndex)){
+                    VibGame_ResetLevel(g);g->audioMode=true;g->screen=VIB_SCREEN_PLAY;
+                }
             } else {
                 VibGame_ResetLevel(g);
                 g->screen = VIB_SCREEN_PLAY;
@@ -137,10 +156,16 @@ void VibGame_Update(VibGame *g, const XINPUT_GAMEPAD *pad, float dt)
     case VIB_SCREEN_PLAY:
         if (g->paused) break;
 
+        if(g->audioMode){
+            VibAudio_Update();
+            if(!VibAudio_IsPlaying() && VibAudio_GetPositionSeconds()>0.0f){g->screen=VIB_SCREEN_RESULTS;break;}
+            g->beatClock=VibAudio_GetPositionSeconds();
+        } else {
+            g->beatClock += dt;
+        }
         g->distance += g->speed * dt;
-        g->beatClock += dt;
-        if (g->beatClock >= g->beatPeriod) {
-            g->beatClock -= g->beatPeriod;
+        if ((g->audioMode ? (int)(g->beatClock/g->beatPeriod) : (int)(g->beatClock/g->beatPeriod)) > g->beatIndex) {
+            g->beatIndex=(int)(g->beatClock/g->beatPeriod);
             /* Deterministic musical phrase; the pattern repeats every 16 beats. */
             {
                 static const int phrase[16] = {
@@ -169,7 +194,7 @@ void VibGame_Update(VibGame *g, const XINPUT_GAMEPAD *pad, float dt)
                 if (g->obstacles[i].x + g->obstacles[i].width < 0.0f)
                     remove_obstacle(g, i);
         }
-        if (g->distance > 18000.0f || (g->playerForm >= 3 && g->misses >= 3)) {
+        if (g->distance > 18000.0f || (g->playerForm >= 3 && g->misses >= 4)) {
             g->screen = VIB_SCREEN_RESULTS;
             g->resultTimer = 0;
         }
