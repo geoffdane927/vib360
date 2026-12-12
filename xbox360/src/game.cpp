@@ -1,5 +1,6 @@
 #include "game.h"
 #include <string.h>
+#include <math.h>
 #include "audio_cd.h"
 
 static const float VIB_SCREEN_WIDTH = 1280.0f;
@@ -52,6 +53,14 @@ void VibGame_ResetLevel(VibGame *g)
     g->audioMode = false;
     g->audioError = 0;
     g->demoMusicMode = false;
+    g->courseMode = VIB_COURSE_BRONZE;
+    g->trackQueueCount = 0;
+    g->trackQueueIndex = 0;
+    g->courseAuto = false;
+    g->speedCourse = false;
+    g->speedMin = 0.0f;
+    g->speedMax = 0.0f;
+    g->speedPoints = 0;
     g->paused = false;
     g->gameOver = false;
 }
@@ -70,8 +79,107 @@ void VibGame_Init(VibGame *g)
     g->screen = VIB_SCREEN_TITLE;
     g->level = 3;
     g->playerForm = 1;
+    g->selectedCourse = VIB_COURSE_BRONZE;
     g->running = true;
     g->beatPeriod = 0.5f;
+}
+
+static void reset_track_state(VibGame *g)
+{
+    g->obstacleCount=0;
+    g->distance=0.0f;
+    g->beatClock=0.0f;
+    g->beatIndex=0;
+    g->nextAudioEvent=0;
+    g->actionTimer=0;
+    g->stumbleTimer=0;
+    g->pressCount=0;
+    g->pressBonus=0;
+    g->paused=false;
+    g->roadPressed=0;
+}
+
+static void queue_track(VibGame *g,int track)
+{
+    if(g->trackQueueCount<100)g->trackQueue[g->trackQueueCount++]=track;
+}
+
+static bool build_track_queue(VibGame *g,int mode)
+{
+    int i,start,count;
+    g->trackQueueCount=0;
+    if(!g->cdReady||!g->cdTrackCount)return false;
+    if(mode<=VIB_COURSE_GOLD){
+        start=mode*2;
+        for(i=start;i<start+2&&(unsigned)i<g->cdTrackCount;i++)queue_track(g,i);
+    }else if(mode==VIB_COURSE_ONE_TRACK||g->speedCourse){
+        queue_track(g,g->cdTrackIndex);
+    }else if(mode==VIB_COURSE_ALL_TRACKS||mode==VIB_COURSE_IN_ORDER){
+        count=(int)g->cdTrackCount;if(count>100)count=100;
+        for(i=0;i<count;i++)queue_track(g,i);
+        if(mode==VIB_COURSE_ALL_TRACKS&&count>1){
+            unsigned seed=GetTickCount();
+            for(i=count-1;i>0;i--){
+                int j;int tmp;
+                seed=seed*1664525u+1013904223u;
+                j=(int)(seed%(unsigned)(i+1));
+                tmp=g->trackQueue[i];g->trackQueue[i]=g->trackQueue[j];g->trackQueue[j]=tmp;
+            }
+        }
+    }
+    return g->trackQueueCount>0;
+}
+
+static bool begin_queued_track(VibGame *g)
+{
+    if(g->trackQueueIndex<0||g->trackQueueIndex>=g->trackQueueCount)return false;
+    g->cdTrackIndex=g->trackQueue[g->trackQueueIndex];
+    reset_track_state(g);
+    if(!VibAudio_BeginAnalysis((unsigned)g->cdTrackIndex))return false;
+    g->audioMode=true;
+    g->demoMusicMode=false;
+    g->audioError=0;
+    g->screen=VIB_SCREEN_ANALYZING;
+    return true;
+}
+
+static bool start_course(VibGame *g)
+{
+    int mode=g->selectedCourse;
+    bool useDisc=false;
+    bool discReady;
+    unsigned tracks;
+    VibGame_ResetLevel(g);
+    g->courseMode=mode;
+    g->courseAuto=(mode==VIB_COURSE_IN_ORDER);
+    g->speedCourse=(mode>=VIB_COURSE_SPEED_1&&mode<=VIB_COURSE_SPEED_3);
+    g->difficulty=(mode<=VIB_COURSE_GOLD)?mode:1;
+    g->speedMin=0.0f;g->speedMax=0.0f;g->speedPoints=0;
+    if(g->speedCourse){
+        int tier=mode-VIB_COURSE_SPEED_1;
+        static const float maxSpeed[3]={3.5f,5.0f,6.2f};
+        static const int points[3]={210,300,372};
+        g->speedMin=1.5f;g->speedMax=maxSpeed[tier];g->speedPoints=points[tier];
+        g->speed=120.0f*g->speedMin;
+    }else g->speed=300.0f+(float)g->difficulty*35.0f;
+
+    discReady=VibAudio_DiscPresent();
+    tracks=VibAudio_GetTrackCount();
+    VibGame_SetAudioDisc(g,discReady,tracks);
+    if(mode<=VIB_COURSE_GOLD)useDisc=discReady;
+    else useDisc=true;
+    if(useDisc&&build_track_queue(g,mode)){
+        g->trackQueueIndex=0;
+        if(begin_queued_track(g))return true;
+        g->audioError=2;g->audioMode=false;g->screen=VIB_SCREEN_MENU;return false;
+    }
+    if(mode>=VIB_COURSE_ONE_TRACK&&mode<=VIB_COURSE_IN_ORDER){
+        g->audioError=1;g->screen=VIB_SCREEN_MENU;return false;
+    }
+    g->audioMode=false;
+    g->demoMusicMode=VibAudio_PlayDemoMusic();
+    g->screen=VIB_SCREEN_PLAY;
+    return true;
 }
 
 static void remove_obstacle(VibGame *g, int index)
