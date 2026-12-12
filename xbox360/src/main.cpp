@@ -239,7 +239,7 @@ static void render()
         static const char *courseNames[VIB_COURSE_COUNT]={
             "BRONZE COURSE","SILVER COURSE","GOLD COURSE","ONE TRACK",
             "ALL TRACKS","SPEED COURSE 1","SPEED COURSE 2","SPEED COURSE 3",
-            "IN ORDER - AUTO PLAY","TUTORIAL"
+            "IN ORDER","TUTORIAL"
         };
         text("SELECT COURSE",460,75,6,white);
         text("UP DOWN SELECT   A START   B BACK",385,120,2,white);
