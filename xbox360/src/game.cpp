@@ -297,58 +297,32 @@ void VibGame_Update(VibGame *g, const XINPUT_GAMEPAD *pad, float dt)
         break;
     case VIB_SCREEN_MENU:
         {
-            int previousSelection=g->selectedTrack;
-            if (pressed(g, XINPUT_GAMEPAD_DPAD_UP)) g->selectedTrack=(g->selectedTrack+2)%3;
-            if (pressed(g, XINPUT_GAMEPAD_DPAD_DOWN)) g->selectedTrack=(g->selectedTrack+1)%3;
-            if(g->selectedTrack==2&&(previousSelection!=2||pressed(g,XINPUT_GAMEPAD_X))){
+            int previousSelection=g->selectedCourse;
+            if(pressed(g,XINPUT_GAMEPAD_DPAD_UP))g->selectedCourse=(g->selectedCourse+VIB_COURSE_COUNT-1)%VIB_COURSE_COUNT;
+            if(pressed(g,XINPUT_GAMEPAD_DPAD_DOWN))g->selectedCourse=(g->selectedCourse+1)%VIB_COURSE_COUNT;
+            if(g->selectedCourse!=VIB_COURSE_TUTORIAL&&(pressed(g,XINPUT_GAMEPAD_X)||(!g->cdReady&&previousSelection!=g->selectedCourse))){
                 bool discReady=VibAudio_DiscPresent();
                 unsigned trackCount=VibAudio_GetTrackCount();
                 VibGame_SetAudioDisc(g,discReady,trackCount);
                 g->audioError=discReady?0:1;
             }
         }
-        if(g->selectedTrack==0){
-            if(pressed(g,XINPUT_GAMEPAD_DPAD_LEFT))g->difficulty=(g->difficulty+2)%3;
-            if(pressed(g,XINPUT_GAMEPAD_DPAD_RIGHT))g->difficulty=(g->difficulty+1)%3;
-        }
-        if(g->selectedTrack==2 && pressed(g,XINPUT_GAMEPAD_Y))g->difficulty=(g->difficulty+1)%3;
-        if(g->selectedTrack==2 && g->cdTrackCount){
+        if((g->selectedCourse==VIB_COURSE_ONE_TRACK||
+            (g->selectedCourse>=VIB_COURSE_SPEED_1&&g->selectedCourse<=VIB_COURSE_SPEED_3))&&g->cdTrackCount){
             if(pressed(g,XINPUT_GAMEPAD_DPAD_LEFT))g->cdTrackIndex=(g->cdTrackIndex+(int)g->cdTrackCount-1)%(int)g->cdTrackCount;
             if(pressed(g,XINPUT_GAMEPAD_DPAD_RIGHT))g->cdTrackIndex=(g->cdTrackIndex+1)%(int)g->cdTrackCount;
         }
-        if (pressed(g, XINPUT_GAMEPAD_A) || pressed(g, XINPUT_GAMEPAD_START)) {
-            if (g->selectedTrack == 1) {
-                g->tutorialPage = 0;
-                g->screen = VIB_SCREEN_TUTORIAL;
-            } else if(g->selectedTrack==2) {
-                {
-                    bool discReady=VibAudio_DiscPresent();
-                    unsigned trackCount=VibAudio_GetTrackCount();
-                    VibGame_SetAudioDisc(g,discReady,trackCount);
-                }
-                if(!g->cdReady)g->audioError=1;
-                else if(VibAudio_BeginAnalysis((unsigned)g->cdTrackIndex)){g->audioError=0;g->screen=VIB_SCREEN_ANALYZING;}
-                else g->audioError=2;
-            } else {
-                VibGame_ResetLevel(g);
-                g->previousButtons=buttons;g->previousRoadButtons=roadDown;
-                g->speed=300.0f+(float)g->difficulty*35.0f;
-                g->demoMusicMode=VibAudio_PlayDemoMusic();
-                g->screen = VIB_SCREEN_PLAY;
-            }
+        if(pressed(g,XINPUT_GAMEPAD_A)||pressed(g,XINPUT_GAMEPAD_START)){
+            if(g->selectedCourse==VIB_COURSE_TUTORIAL){g->tutorialPage=0;g->screen=VIB_SCREEN_TUTORIAL;}
+            else start_course(g);
         }
-        if (pressed(g, XINPUT_GAMEPAD_B)) g->screen = VIB_SCREEN_TITLE;
+        if(pressed(g,XINPUT_GAMEPAD_B))g->screen=VIB_SCREEN_TITLE;
         break;
     case VIB_SCREEN_TUTORIAL:
         if (pressed(g, XINPUT_GAMEPAD_A) || pressed(g, XINPUT_GAMEPAD_START) ||
             pressed(g, XINPUT_GAMEPAD_DPAD_RIGHT)) {
             ++g->tutorialPage;
-            if (g->tutorialPage >= 4) {
-                VibGame_ResetLevel(g);
-                g->speed=300.0f+(float)g->difficulty*35.0f;
-                g->demoMusicMode=VibAudio_PlayDemoMusic();
-                g->screen = VIB_SCREEN_PLAY;
-            }
+            if (g->tutorialPage >= 4) g->screen = VIB_SCREEN_MENU;
         }
         if (pressed(g, XINPUT_GAMEPAD_B) || pressed(g, XINPUT_GAMEPAD_DPAD_LEFT)) {
             if (g->tutorialPage > 0) --g->tutorialPage;
@@ -356,12 +330,19 @@ void VibGame_Update(VibGame *g, const XINPUT_GAMEPAD *pad, float dt)
         }
         break;
     case VIB_SCREEN_ANALYZING:
-        if(pressed(g,XINPUT_GAMEPAD_B)){VibAudio_CancelAnalysis();g->screen=VIB_SCREEN_MENU;break;}
+        if(pressed(g,XINPUT_GAMEPAD_B)){
+            VibAudio_CancelAnalysis();g->audioMode=false;g->screen=VIB_SCREEN_MENU;break;
+        }
         VibAudio_AnalyzeStep(16);
         if(VibAudio_AnalysisComplete()){
             if(VibAudio_AnalysisSucceeded()&&VibAudio_PlayTrack((unsigned)g->cdTrackIndex)){
-                VibGame_ResetLevel(g);g->previousButtons=buttons;g->previousRoadButtons=roadDown;g->speed=300.0f+(float)g->difficulty*35.0f;g->audioMode=true;g->screen=VIB_SCREEN_PLAY;
-            }else {g->audioError=2;g->screen=VIB_SCREEN_MENU;}
+                reset_track_state(g);
+                g->previousButtons=buttons;g->previousRoadButtons=roadDown;
+                g->audioMode=true;g->screen=VIB_SCREEN_PLAY;
+            }else{
+                VibAudio_Stop();g->audioError=2;g->audioMode=false;
+                g->screen=(g->trackQueueIndex==0)?VIB_SCREEN_MENU:VIB_SCREEN_RESULTS;
+            }
         }
         break;
     case VIB_SCREEN_PLAY:
@@ -371,7 +352,17 @@ void VibGame_Update(VibGame *g, const XINPUT_GAMEPAD *pad, float dt)
             const float lead=(1280.0f-VIB_PLAYER_X)/g->speed;
             const VibAudioEvent *event;
             VibAudio_Update();
-            if(!VibAudio_IsPlaying() && (VibAudio_GetPositionSeconds()>0.0f||VibAudio_HasError())){if(VibAudio_HasError())g->audioError=3;VibAudio_Stop();g->screen=VIB_SCREEN_RESULTS;break;}
+            if(!VibAudio_IsPlaying() && (VibAudio_GetPositionSeconds()>0.0f||VibAudio_HasError())){
+                bool failed=VibAudio_HasError();
+                VibAudio_Stop();
+                if(failed){g->audioError=3;g->screen=VIB_SCREEN_RESULTS;g->resultTimer=0;break;}
+                if(g->trackQueueIndex+1<g->trackQueueCount){
+                    ++g->trackQueueIndex;
+                    if(begin_queued_track(g))break;
+                    g->audioError=2;g->screen=VIB_SCREEN_RESULTS;g->resultTimer=0;break;
+                }
+                g->screen=VIB_SCREEN_RESULTS;g->resultTimer=0;break;
+            }
             g->beatClock=VibAudio_GetPositionSeconds();
             while(g->nextAudioEvent<VibAudio_GetEventCount()){
                 float remaining;
