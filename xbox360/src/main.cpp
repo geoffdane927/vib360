@@ -3,18 +3,26 @@
 #include <math.h>
 #include "game.h"
 #include "audio_cd.h"
+#include "shaders_generated.h"
 
 static IDirect3D9 *g_d3d = NULL;
 static D3DDevice *g_device = NULL;
+static D3DVertexDeclaration *g_vertexDecl=NULL;
+static D3DVertexShader *g_vertexShader=NULL;
+static D3DPixelShader *g_pixelShader=NULL;
 static VibGame g_game;
 
-struct Vertex { float x,y,z,rhw; DWORD color; };
-#define VIB_FVF (D3DFVF_XYZRHW | D3DFVF_DIFFUSE)
+struct Vertex { float x,y,z,w,r,g,b,a; };
 static Vertex g_vertices[32768];
 static unsigned g_vertexCount=0;
 static void addVertex(float x,float y,DWORD color)
 {
-    if(g_vertexCount<32768){Vertex *v=&g_vertices[g_vertexCount++];v->x=x;v->y=y;v->z=0;v->rhw=1;v->color=color;}
+    if(g_vertexCount<32768){
+        Vertex *v=&g_vertices[g_vertexCount++];
+        v->x=(x/640.0f)-1.0f;v->y=1.0f-(y/360.0f);v->z=0.0f;v->w=1.0f;
+        v->r=(float)((color>>16)&255)/255.0f;v->g=(float)((color>>8)&255)/255.0f;
+        v->b=(float)(color&255)/255.0f;v->a=(float)((color>>24)&255)/255.0f;
+    }
 }
 static void quad(float x,float y,float w,float h,DWORD color)
 {
@@ -31,7 +39,6 @@ static void line(float x1,float y1,float x2,float y2,DWORD color)
 static void flushGeometry()
 {
     if(!g_vertexCount)return;
-    g_device->SetFVF(VIB_FVF);
     g_device->DrawPrimitiveUP(D3DPT_TRIANGLELIST,g_vertexCount/3,g_vertices,sizeof(Vertex));
     g_vertexCount=0;
 }
@@ -78,21 +85,44 @@ static void number(int value,char *out)
     while(n>0)out[i++]=temp[--n];
     out[i]=0;
 }
+static void ShutdownVideo()
+{
+    if(g_pixelShader){g_pixelShader->Release();g_pixelShader=NULL;}
+    if(g_vertexShader){g_vertexShader->Release();g_vertexShader=NULL;}
+    if(g_vertexDecl){g_vertexDecl->Release();g_vertexDecl=NULL;}
+    if(g_device){g_device->Release();g_device=NULL;}
+    if(g_d3d){g_d3d->Release();g_d3d=NULL;}
+}
 static bool InitializeVideo()
 {
+    static const D3DVERTEXELEMENT9 elements[]={
+        {0,0,D3DDECLTYPE_FLOAT4,D3DDECLMETHOD_DEFAULT,D3DDECLUSAGE_POSITION,0},
+        {0,16,D3DDECLTYPE_FLOAT4,D3DDECLMETHOD_DEFAULT,D3DDECLUSAGE_COLOR,0},
+        D3DDECL_END()
+    };
     D3DPRESENT_PARAMETERS pp;
     ZeroMemory(&pp,sizeof(pp));
-    pp.BackBufferWidth=1280; pp.BackBufferHeight=720;
-    pp.BackBufferFormat=D3DFMT_A8R8G8B8; pp.BackBufferCount=2;
-    pp.MultiSampleType=D3DMULTISAMPLE_NONE; pp.SwapEffect=D3DSWAPEFFECT_DISCARD;
-    pp.hDeviceWindow=NULL; pp.Windowed=FALSE; pp.EnableAutoDepthStencil=FALSE;
+    pp.BackBufferWidth=1280;pp.BackBufferHeight=720;
+    pp.BackBufferFormat=D3DFMT_A8R8G8B8;pp.BackBufferCount=2;
+    pp.MultiSampleType=D3DMULTISAMPLE_NONE;pp.SwapEffect=D3DSWAPEFFECT_DISCARD;
+    pp.hDeviceWindow=NULL;pp.Windowed=FALSE;pp.EnableAutoDepthStencil=FALSE;
     pp.PresentationInterval=D3DPRESENT_INTERVAL_ONE;
     g_d3d=Direct3DCreate9(D3D_SDK_VERSION);
     if(!g_d3d)return false;
-    if(FAILED(g_d3d->CreateDevice(0,D3DDEVTYPE_HAL,NULL,D3DCREATE_HARDWARE_VERTEXPROCESSING,&pp,(D3DDevice **)&g_device)))return false;
+    if(FAILED(g_d3d->CreateDevice(0,D3DDEVTYPE_HAL,NULL,D3DCREATE_HARDWARE_VERTEXPROCESSING,&pp,(D3DDevice **)&g_device)))goto fail;
+    if(FAILED(g_device->CreateVertexDeclaration(elements,&g_vertexDecl)))goto fail;
+    if(FAILED(g_device->CreateVertexShader(g_vibVertexShader,&g_vertexShader)))goto fail;
+    if(FAILED(g_device->CreatePixelShader(g_vibPixelShader,&g_pixelShader)))goto fail;
+    if(FAILED(g_device->SetVertexDeclaration(g_vertexDecl)))goto fail;
+    if(FAILED(g_device->SetVertexShader(g_vertexShader)))goto fail;
+    if(FAILED(g_device->SetPixelShader(g_pixelShader)))goto fail;
+    g_device->SetRenderState(D3DRS_CULLMODE,D3DCULL_NONE);
     g_device->SetRenderState(D3DRS_ZENABLE,FALSE);
     g_device->SetRenderState(D3DRS_ALPHABLENDENABLE,FALSE);
     return true;
+fail:
+    ShutdownVideo();
+    return false;
 }
 static void draw_player()
 {
@@ -270,5 +300,5 @@ void __cdecl main()
         render();
     }
     VibAudio_Shutdown();
-    if(g_device)g_device->Release();if(g_d3d)g_d3d->Release();
+    ShutdownVideo();
 }
