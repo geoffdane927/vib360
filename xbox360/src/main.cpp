@@ -175,7 +175,7 @@ static void draw_player()
     line(235+stride,y+34,224+stride,y+34,white);
     line(255,y+22,265-stride,y+34,white);
     line(265-stride,y+34,276-stride,y+34,white);
-    if(g_game.playerForm==1){
+    if(g_game.playerForm==0){
         line(236,y-56,218,y-68,white);line(218,y-68,226,y-45,white);
         line(264,y-56,282,y-68,white);line(282,y-68,274,y-45,white);
         line(236,y-78,250,y-91,white);line(250,y-91,264,y-78,white);
@@ -186,24 +186,24 @@ static void draw_controller(float cx,float cy,int page)
 {
     const DWORD white=D3DCOLOR_XRGB(220,225,235),yellow=D3DCOLOR_XRGB(255,220,80);
     const DWORD pink=D3DCOLOR_XRGB(255,100,180),cyan=D3DCOLOR_XRGB(90,235,235);
-    DWORD down=(page==1||page==3)?yellow:white;
+    DWORD dpad=(page==1||page==3)?yellow:white;
     DWORD lb=(page==2||page==3)?pink:white;
     DWORD rb=(page==2||page==3)?pink:white;
-    DWORD xbtn=(page==2||page==3)?cyan:white;
+    DWORD face=(page==1||page==3)?cyan:white;
     ellipse(cx,cy,166,55,white);
     line(cx-115,cy+20,cx-150,cy+83,white);line(cx-150,cy+83,cx-105,cy+104,white);
     line(cx+115,cy+20,cx+150,cy+83,white);line(cx+150,cy+83,cx+105,cy+104,white);
     line(cx-115,cy-42,cx-75,cy-64,white);line(cx+115,cy-42,cx+75,cy-64,white);
     line(cx-95,cy-55,cx-55,cy-55,lb);line(cx+55,cy-55,cx+95,cy-55,rb);
-    text("LB",cx-105,cy-72,2,lb);text("RB",cx+78,cy-72,2,rb);
+    text("LB/LT",cx-115,cy-72,2,lb);text("RB/RT",cx+68,cy-72,2,rb);
     line(cx-112,cy-8,cx-112,cy+28,white);line(cx-130,cy+10,cx-94,cy+10,white);
-    line(cx-112,cy+10,cx-112,cy+28,down);
+    line(cx-112,cy-8,cx-112,cy+28,dpad);
     circle(cx-54,cy+20,16,white);circle(cx+10,cy+20,16,white);
     circle(cx+86,cy-5,12,white);circle(cx+111,cy-30,12,white);
     circle(cx+136,cy-5,12,white);circle(cx+111,cy+20,12,white);
-    text("X",cx+108,cy-35,2,xbtn);text("Y",cx+132,cy-10,2,white);
-    text("A",cx+108,cy+15,2,white);text("B",cx+157,cy-10,2,white);
-    text("DOWN",cx-145,cy+42,2,down);
+    text("X",cx+108,cy-35,2,white);text("Y",cx+132,cy-10,2,face);
+    text("A",cx+108,cy+15,2,face);text("B",cx+157,cy-10,2,white);
+    text("UP/DOWN",cx-160,cy+42,2,dpad);
 }
 static void draw_obstacle(const VibObstacle *o)
 {
@@ -255,8 +255,8 @@ static void render()
     } else if(g_game.screen==VIB_SCREEN_TUTORIAL){
         text("HOW TO PLAY",455,95,7,white);
         if(g_game.tutorialPage==0){text("VIBRI RUNS ALONG THE RIBBON",250,240,4,cyan);text("READ THE SHAPE AND PRESS ITS BUTTON",210,315,3,white);}
-        if(g_game.tutorialPage==1){text("DOWN - PIT",460,240,5,yellow);text("PRESS DOWN JUST BEFORE THE PIT",280,315,3,white);}
-        if(g_game.tutorialPage==2){text("X - WAVE     RB - LOOP",290,240,4,pink);text("LB - BLOCK",450,315,4,cyan);}
+        if(g_game.tutorialPage==1){text("UP/DOWN - PIT    Y/A - WAVE",285,240,4,yellow);text("PRESS THE MATCHING BUTTON NEAR THE SHAPE",180,315,3,white);}
+        if(g_game.tutorialPage==2){text("LB/LT - BLOCK    RB/RT - LOOP",235,240,4,pink);text("TRIGGERS AND SHOULDERS ARE ALIASES",230,315,3,cyan);}
         if(g_game.tutorialPage==3){text("COMBINED SHAPES NEED BOTH BUTTONS",205,240,4,yellow);text("MISSES CHANGE VIBRIS FORM",300,315,4,white);}
         draw_controller(640,465,g_game.tutorialPage);
         text("A NEXT     B PREVIOUS",405,625,4,white);
@@ -273,11 +273,11 @@ static void render()
          if(fraction<0.0f)fraction=0.0f;if(fraction>1.0f)fraction=1.0f;
          quad(320,32,640,5,D3DCOLOR_XRGB(55,65,80));quad(320,32,640*fraction,5,cyan);}
         text("FORM",560,45,3,white);
-        text(g_game.playerForm==0?"RABBIT":(g_game.playerForm==1?"QUEEN":(g_game.playerForm==2?"FROG":"WORM")),560,75,3,yellow);
+        text(g_game.playerForm==0?"QUEEN":(g_game.playerForm==1?"RABBIT":(g_game.playerForm==2?"FROG":"WORM")),560,75,3,yellow);
         {int road;float px=70.0f,py=ribbonY(px);for(road=1;road<=64;road++){float nx=70.0f+road*17.8f,ny=ribbonY(nx);line(px,py,nx,ny,cyan);px=nx;py=ny;}}
         for(i=0;i<g_game.obstacleCount;i++)draw_obstacle(&g_game.obstacles[i]);
         draw_player();
-        text("LB BLOCK  RB LOOP  X WAVE  DOWN PIT  BACK PAUSE",225,645,3,white);
+        text("LB/LT BLOCK  RB/RT LOOP  UP/DOWN PIT  Y/A WAVE",180,645,3,white);text("BACK PAUSE",540,680,2,pink);
         if(g_game.paused){text("PAUSED",540,300,8,yellow);text("BACK TO RESUME",475,385,3,white);}
     } else {
         text(g_game.audioError==3?"DISC READ ERROR":(g_game.gameOver?"GAME OVER":"RUN COMPLETE"),390,155,8,white);text("FINAL SCORE",460,295,4,cyan);
