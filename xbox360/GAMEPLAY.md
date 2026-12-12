@@ -40,7 +40,7 @@ The game rescans the disc when starting a course. In the menu, use X to rescan m
 - In Rabbit, Frog, and Worm forms, every three misses advance a stage; after the final Worm stage, another three misses end the run.
 - The controller vibrates on a miss. Hit and miss feedback sounds are synthesized by the Xbox backend.
 - The tutorial explains that 18 consecutive hits reach Queen form; misses break the chain and reverse evolution.
-- The results screen shows score, form bonus, total, best chain, misses, and a rank based on Vibri's final form. Each course keeps a top-three score table saved to `Hdd1:\VibRibbon360.sav`, with `Usb0:\VibRibbon360.sav` as a fallback when the HDD path is unavailable.
+- The results screen shows score, form bonus, total, best chain, misses, and a rank based on Vibri's final form; speed courses show elapsed time and rank by fastest time. Press A to replay the course or B to return to the course list. Each course keeps a top-three score table saved to `Hdd1:\VibRibbon360.sav`, with `Usb0:\VibRibbon360.sav` as a fallback when the HDD path is unavailable.
 
 ## Audio-driven courses
 
