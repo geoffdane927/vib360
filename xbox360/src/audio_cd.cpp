@@ -327,8 +327,11 @@ static void vib_emit_active_cue()
     obstacle=VibCourse_NextObstacle(s_analysisActiveTime);
     if(obstacle!=0 && s_chartCount<4096 &&
        s_analysisActiveTime-s_analysisLastEventSample>=s_analysisActivePeriod){
+        VibCourseProfile profile;
+        VibCourse_GetProfile(s_analysisActiveTime,&profile);
         s_chart[s_chartCount].timeSeconds=(float)s_analysisActiveTime/22050.0f;
         s_chart[s_chartCount].obstacleType=obstacle;
+        s_chart[s_chartCount].speedScale=(float)profile.speedPercent/100.0f;
         ++s_chartCount;
         s_analysisLastEventSample=s_analysisActiveTime;
     }
