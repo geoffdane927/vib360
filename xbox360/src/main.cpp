@@ -88,6 +88,18 @@ static void number(int value,char *out)
     while(n>0)out[i++]=temp[--n];
     out[i]=0;
 }
+static void timeString(int seconds,char *out)
+{
+    int minutes,remaining;
+    if(seconds<0)seconds=0;
+    minutes=seconds/60;remaining=seconds%60;
+    out[0]=(char)('0'+(minutes/10)%10);
+    out[1]=(char)('0'+minutes%10);
+    out[2]=':';
+    out[3]=(char)('0'+remaining/10);
+    out[4]=(char)('0'+remaining%10);
+    out[5]=0;
+}
 static void ShutdownVideo()
 {
     if(g_pixelShader){D3DResource_Release((D3DResource *)g_pixelShader);g_pixelShader=NULL;}
@@ -270,8 +282,15 @@ static void render()
             if(i==g_game.selectedCourse)line(350,172+i*43,370,172+i*43,color);
         }
         if(g_game.selectedCourse<VIB_COURSE_TUTORIAL){
-            text("TOP SCORES",900,185,3,cyan);
-            for(i=0;i<3;i++){char rankText[4];rankText[0]=(char)('1'+i);rankText[1]=0;number(g_game.highScores[g_game.selectedCourse][i],buf);text(rankText,910,235+i*45,3,white);text(buf,970,235+i*45,3,yellow);}
+            text(g_game.selectedCourse>=VIB_COURSE_SPEED_1&&g_game.selectedCourse<=VIB_COURSE_SPEED_3?"TOP TIMES":"TOP SCORES",900,185,3,cyan);
+            for(i=0;i<3;i++){
+                char rankText[4];
+                rankText[0]=(char)('1'+i);rankText[1]=0;
+                if(g_game.selectedCourse>=VIB_COURSE_SPEED_1&&g_game.selectedCourse<=VIB_COURSE_SPEED_3)
+                    timeString(g_game.highScores[g_game.selectedCourse][i],buf);
+                else number(g_game.highScores[g_game.selectedCourse][i],buf);
+                text(rankText,910,235+i*45,3,white);text(buf,970,235+i*45,3,yellow);
+            }
         }
         if(g_game.selectedCourse==VIB_COURSE_ONE_TRACK||
            (g_game.selectedCourse>=VIB_COURSE_SPEED_1&&g_game.selectedCourse<=VIB_COURSE_SPEED_3)){
@@ -358,8 +377,13 @@ static void render()
         text("BEST COMBO",465,455,4,pink);number(g_game.bestCombo,buf);text(buf,700,455,4,pink);
         text("MISSES",465,510,3,cyan);number(g_game.misses,buf);text(buf,600,510,3,white);
         text("RANK",760,510,3,cyan);text(g_game.playerForm==0?"S":(g_game.playerForm==1?"A":(g_game.playerForm==2?"B":"C")),850,510,4,yellow);
-        text("FORM BONUS",430,555,3,cyan);number(g_game.courseBonus,buf);text(buf,620,555,3,yellow);
-        text("TOTAL",760,555,3,cyan);number(g_game.finalScore,buf);text(buf,870,555,3,yellow);
+        if(g_game.speedCourse){
+            text("TIME",430,555,3,cyan);timeString(g_game.resultTimeSeconds,buf);text(buf,530,555,4,yellow);
+            text("SPEED",760,555,3,cyan);number(g_game.speedScored,buf);text(buf,870,555,3,yellow);
+        }else{
+            text("FORM BONUS",430,555,3,cyan);number(g_game.courseBonus,buf);text(buf,620,555,3,yellow);
+            text("TOTAL",760,555,3,cyan);number(g_game.finalScore,buf);text(buf,870,555,3,yellow);
+        }
         if(g_game.newHighScore){text("NEW HIGH SCORE",430,595,4,pink);number(g_game.highScoreRank+1,buf);text("PLACE",680,595,3,white);text(buf,780,595,3,yellow);}
         text("A MENU   B TITLE",470,645,4,white);
     }
