@@ -393,7 +393,7 @@ static void render()
             text("TOTAL",760,555,3,cyan);number(g_game.finalScore,buf);text(buf,870,555,3,yellow);
         }
         if(g_game.newHighScore){text("NEW HIGH SCORE",430,595,4,pink);number(g_game.highScoreRank+1,buf);text("PLACE",680,595,3,white);text(buf,780,595,3,yellow);}
-        text("A MENU   B TITLE",470,645,4,white);
+        text("A AGAIN   B MENU",470,645,4,white);
     }
     flushGeometry();
     g_device->EndScene();
