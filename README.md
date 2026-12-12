@@ -76,3 +76,12 @@ rm binutils-mipsel-linux-gnu_2.35.2-2cross2_amd64.deb
 | ![](https://i.imgur.com/vtsmp8m.png) 						 | [unclamped](https://github.com/unclamped) 
 | ![](https://avatars.githubusercontent.com/u/70072571?s=64) | [sys128](https://github.com/sys128)
 | ![](https://avatars.githubusercontent.com/u/119765865?s=64) | [AnOpenSauceDev](https://github.com/AnOpenSauceDev)
+
+
+## Xbox 360 port (work in progress)
+
+The `xbox360-port` branch contains a native Microsoft Xbox 360 XDK implementation with vector-rendered gameplay, tutorial controls, generated demo music, and an audio-CD playback/course-generation backend. It is an in-progress native reimplementation because the public PS1 decompilation does not include the original gameplay/tutorial executables or all original assets.
+
+- [Porting status](PORTING_XBOX360.md)
+- [Gameplay and controls](xbox360/GAMEPLAY.md)
+- [Visual Studio 2010 / XDK build and Neighborhood deployment](xbox360/BUILDING.md)
