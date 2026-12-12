@@ -282,18 +282,19 @@ static void record_early_press(VibGame *g,const VibObstacle *pending)
 {
     static const DWORD order[4]={VIB_OBS_BLOCK,VIB_OBS_PIT,VIB_OBS_LOOP,VIB_OBS_WAVE};
     int i,j;
-    for(i=0;i<4;i++){
+    /* A two-button chord may be entered on the same frame. Record every
+       newly pressed road rather than stopping after the first bit. */
+    for(i=0;i<4&&g->pressCount<2;i++){
         DWORD road=order[i];
         if(g->roadPressed&road){
-            if(g->pressCount<2){
-                int again=0;
-                for(j=0;j<g->pressCount;j++)if(g->pressRoads[j]==road)again=1;
+            int again=0;
+            for(j=0;j<g->pressCount;j++)if(g->pressRoads[j]==road)again=1;
+            if(!again){
                 int match=(pending->type&road)!=0;
-                int result=(again||match)?1:((pending->type&(pending->type-1))?4:2);
+                int result=(match)?1:((pending->type&(pending->type-1))?4:2);
                 g->pressBonus+=result;
                 g->pressRoads[g->pressCount++]=road;
             }
-            break;
         }
     }
 }
