@@ -19,12 +19,24 @@ enum {
     VIB_AUDIO_BUFFER_BYTES = VIB_CD_SECTOR_BYTES * VIB_SECTORS_PER_BUFFER
 };
 
+/* Layout-compatible with SCSI_PASS_THROUGH_DIRECT in the Windows/Xbox
+   storage headers. Keep the sense buffer in the same allocation so the
+   driver can report command failures without touching unrelated memory. */
 typedef struct {
     USHORT length;
-    UCHAR scsiStatus, path, target, lun, cdbLength, dataIn;
-    ULONG transferBytes, timeoutSeconds;
+    UCHAR scsiStatus;
+    UCHAR path;
+    UCHAR target;
+    UCHAR lun;
+    UCHAR cdbLength;
+    UCHAR senseInfoLength;
+    ULONG dataIn;
+    ULONG transferBytes;
+    ULONG timeoutSeconds;
     void *data;
+    ULONG senseInfoOffset;
     UCHAR cdb[16];
+    UCHAR sense[32];
 } VibScsiRequest;
 
 typedef NTSTATUS (NTAPI *VibDeviceIoControl)(HANDLE,HANDLE,PVOID,PVOID,PIO_STATUS_BLOCK,
@@ -118,20 +130,21 @@ static bool vib_scsi(const UCHAR *cdb,ULONG cdbLength,void *data,ULONG bytes)
     ZeroMemory(&request,sizeof(request));
     request.length=sizeof(request);
     request.cdbLength=(UCHAR)cdbLength;
+    request.senseInfoLength=sizeof(request.sense);
     request.dataIn=VIB_SCSI_DATA_IN;
     request.transferBytes=bytes;
     request.timeoutSeconds=8;
     request.data=data;
+    request.senseInfoOffset=(ULONG)((BYTE *)request.sense-(BYTE *)&request);
     memcpy(request.cdb,cdb,cdbLength);
     io.Status=STATUS_PENDING;
     io.Information=0;
     status=s_deviceIo(s_drive,NULL,NULL,NULL,&io,VIB_IOCTL_SCSI_PASS_THROUGH_DIRECT,
         &request,sizeof(request),&request,sizeof(request));
-    if(status==STATUS_PENDING){
-        NtWaitForSingleObjectEx(s_drive,FALSE,FALSE,NULL);
-        while((status=InterlockedCompareExchange((volatile LONG *)&io.Status,0,0))==STATUS_PENDING)
-            Sleep(1);
-    }
+    /* The drive handle is opened for synchronous I/O. Some XDK builds
+       nevertheless return STATUS_PENDING; use the completed I/O status
+       block rather than treating STATUS_PENDING as a successful command. */
+    if(status==STATUS_PENDING)status=io.Status;
     return NT_SUCCESS(status)&&request.scsiStatus==0&&request.transferBytes==bytes;
 }
 
@@ -163,7 +176,9 @@ static bool vib_read_toc()
 
 static bool vib_read_sectors(ULONG lba,ULONG sectors,BYTE *buffer)
 {
-    UCHAR cdb[12]={VIB_MMC_READ_CD,4,(UCHAR)(lba>>24),(UCHAR)(lba>>16),
+    /* Expected sector type 0 accepts CD-DA; byte 9 requests only the
+       2,352-byte user-data/audio payload (no sync/header/subchannel). */
+    UCHAR cdb[12]={VIB_MMC_READ_CD,0,(UCHAR)(lba>>24),(UCHAR)(lba>>16),
         (UCHAR)(lba>>8),(UCHAR)lba,0,0,(UCHAR)sectors,0x10,0,0};
     return vib_scsi(cdb,12,buffer,sectors*VIB_CD_SECTOR_BYTES);
 }
