@@ -489,10 +489,16 @@ static bool vib_analyze_step_internal(unsigned maxSectors)
         return true;
     }
     for(sector=0;sector<sectors;sector++){
-        const SHORT *pcm=(const SHORT *)(s_analysisBuffer+sector*VIB_CD_SECTOR_BYTES);
+        const BYTE *pcm=s_analysisBuffer+sector*VIB_CD_SECTOR_BYTES;
         ULONG frame;
         for(frame=0;frame<588;frame+=2){
-            SHORT mono=(SHORT)(((int)pcm[frame*2]+(int)pcm[frame*2+1])/2);
+            /* CD-DA sectors store signed PCM samples little-endian. Decode
+               the bytes explicitly instead of relying on the Xenon CPU's
+               native byte order when feeding the analysis filter. */
+            ULONG offset=frame*4;
+            SHORT left=(SHORT)((USHORT)pcm[offset]|((USHORT)pcm[offset+1]<<8));
+            SHORT right=(SHORT)((USHORT)pcm[offset+2]|((USHORT)pcm[offset+3]<<8));
+            SHORT mono=(SHORT)(((int)left+(int)right)/2);
             s_analysisPending[s_analysisPendingCount++]=mono;
             if(s_analysisPendingCount==128){
                 vib_process_analysis_block(s_analysisPending);
