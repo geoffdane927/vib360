@@ -16,7 +16,8 @@ static void spawn(VibGame *g, int type)
     o->x = VIB_SCREEN_WIDTH + 30.0f;
     o->type = type;
     o->passed = 0;
-    o->hitWindow = 26.0f;
+    o->pressed = 0;
+    o->hitWindow = g->speed * 0.20f;
     o->width = (type & (type - 1)) ? 104.0f : 70.0f;
     o->height = 78.0f;
 }
@@ -28,13 +29,22 @@ void VibGame_ResetLevel(VibGame *g)
     g->combo = 0;
     g->bestCombo = 0;
     g->misses = 0;
+    g->missesInStage = 0;
+    g->level = 3;
+    g->chain = 0;
+    g->pressCount = 0;
+    g->pressBonus = 0;
+    g->previousButtons = 0;
+    g->pressed = 0;
+    g->previousRoadButtons = 0;
+    g->roadPressed = 0;
     g->distance = 0.0f;
     g->beatClock = 0.0f;
     g->beatIndex = 0;
     g->nextAudioEvent = 0;
     g->beatPeriod = 0.5f;
     g->speed = 330.0f;
-    g->playerForm = 0;
+    g->playerForm = 1;
     g->actionTimer = 0;
     g->stumbleTimer = 0;
     g->rumbleTimer = 0;
@@ -72,43 +82,85 @@ static void remove_obstacle(VibGame *g, int index)
 
 static void miss(VibGame *g)
 {
-    g->misses++;
-    g->combo = 0;
+    ++g->misses;
+    g->combo=0;g->chain=0;g->pressCount=0;g->pressBonus=0;
     g->stumbleTimer=28;g->actionTimer=0;g->rumbleTimer=10;g->rumbleStrength=0x7000;
     VibAudio_PlayEffect(false,0);
-    if(g->playerForm==1)g->playerForm=0;
-    else if(g->playerForm==0)g->playerForm=2;
-    else if(g->playerForm==2)g->playerForm=3;
-    else {g->gameOver=true;g->screen=VIB_SCREEN_RESULTS;}
+    if(g->level/3==0){
+        g->level=3;
+        g->missesInStage=0;
+    }else if(++g->missesInStage>=3){
+        g->missesInStage=0;
+        if(g->level<11)++g->level;
+        else g->gameOver=true;
+    }
+    g->playerForm=g->level/3;
+    if(g->gameOver)g->screen=VIB_SCREEN_RESULTS;
 }
 
 static void judge(VibGame *g, VibObstacle *o)
 {
-    DWORD required = 0;
-    if (o->type & VIB_OBS_BLOCK) required |= XINPUT_GAMEPAD_LEFT_SHOULDER;
-    if (o->type & VIB_OBS_LOOP) required |= XINPUT_GAMEPAD_RIGHT_SHOULDER;
-    if (o->type & VIB_OBS_WAVE) required |= XINPUT_GAMEPAD_X;
-    if (o->type & VIB_OBS_PIT) required |= XINPUT_GAMEPAD_DPAD_DOWN;
-    if (required && (g->pressed & required) == required) {
-        g->score += (g->playerForm == 1 ? 200 : 100) + (g->combo * 10);
+    int form=g->level/3;
+    int base=(o->type&(o->type-1))?3:1;
+    int bonus=g->pressCount?g->pressBonus:0;
+    int times=form==0?2:1;
+    g->score+=(base+bonus+g->chain)*times;
+    g->pressCount=0;g->pressBonus=0;
+    ++g->chain;if(g->chain>10)g->chain=10;
+    if(g->chain>g->bestCombo)g->bestCombo=g->chain;
+    if(form!=0){
         ++g->combo;
-        g->actionTimer=18;g->stumbleTimer=0;g->rumbleTimer=2;g->rumbleStrength=0x1800;
-        VibAudio_PlayEffect(true,(unsigned)g->combo);
-        if ((g->playerForm == 2 || g->playerForm == 3) && g->combo >= 4) g->playerForm = 0;
-        if (g->playerForm == 0 && g->combo >= 20) g->playerForm = 1;
-        if (g->combo > g->bestCombo) g->bestCombo = g->combo;
-    } else {
-        miss(g);
+        if(g->combo>=18){
+            --form;g->level=form*3;g->playerForm=form;
+            g->combo=0;g->missesInStage=0;
+        }
     }
-    o->passed = 1;
+    g->actionTimer=18;g->stumbleTimer=0;
+    g->rumbleTimer=0;g->rumbleStrength=0;
+    VibAudio_PlayEffect(true,(unsigned)g->chain);
+    o->passed=1;
+}
+
+static DWORD road_buttons(const XINPUT_GAMEPAD *pad)
+{
+    DWORD result=0;
+    if(!pad)return 0;
+    if((pad->wButtons&XINPUT_GAMEPAD_LEFT_SHOULDER)||pad->bLeftTrigger>=128)result|=VIB_OBS_BLOCK;
+    if((pad->wButtons&XINPUT_GAMEPAD_RIGHT_SHOULDER)||pad->bRightTrigger>=128)result|=VIB_OBS_LOOP;
+    if(pad->wButtons&(XINPUT_GAMEPAD_DPAD_UP|XINPUT_GAMEPAD_DPAD_DOWN))result|=VIB_OBS_PIT;
+    if(pad->wButtons&(XINPUT_GAMEPAD_Y|XINPUT_GAMEPAD_A))result|=VIB_OBS_WAVE;
+    return result;
+}
+
+static void record_early_press(VibGame *g,const VibObstacle *pending)
+{
+    static const DWORD order[4]={VIB_OBS_BLOCK,VIB_OBS_PIT,VIB_OBS_LOOP,VIB_OBS_WAVE};
+    int i,j;
+    for(i=0;i<4;i++){
+        DWORD road=order[i];
+        if(g->roadPressed&road){
+            if(g->pressCount<2){
+                int again=0;
+                for(j=0;j<g->pressCount;j++)if(g->pressRoads[j]==road)again=1;
+                int match=(pending->type&road)!=0;
+                int result=(again||match)?1:((pending->type&(pending->type-1))?4:2);
+                g->pressBonus+=result;
+                g->pressRoads[g->pressCount++]=road;
+            }
+            break;
+        }
+    }
 }
 
 void VibGame_Update(VibGame *g, const XINPUT_GAMEPAD *pad, float dt)
 {
     DWORD buttons = pad ? pad->wButtons : 0;
     DWORD down = buttons & ~g->previousButtons;
+    DWORD roadDown = road_buttons(pad);
     g->pressed = down;
     g->previousButtons = buttons;
+    g->roadPressed = roadDown & ~g->previousRoadButtons;
+    g->previousRoadButtons = roadDown;
     if (dt > 0.05f) dt = 0.05f;
     g->animationClock += dt;
     if(g->actionTimer>0)--g->actionTimer;
@@ -280,20 +332,30 @@ void VibGame_Update(VibGame *g, const XINPUT_GAMEPAD *pad, float dt)
         }
         {
             int i;
-            for (i = 0; i < g->obstacleCount; ++i) {
-                VibObstacle *o = &g->obstacles[i];
-                o->x -= g->speed * dt;
-                if (!o->passed && o->x <= VIB_PLAYER_X + o->hitWindow &&
-                    o->x >= VIB_PLAYER_X - o->hitWindow && g->pressed)
-                    judge(g, o);
-                else if (!o->passed && o->x < VIB_PLAYER_X - o->hitWindow) {
-                    miss(g); o->passed = 1;
-                }
-                if(g->screen==VIB_SCREEN_RESULTS)break;
+            VibObstacle *current=NULL,*pending=NULL;
+            for(i=0;i<g->obstacleCount;i++){
+                VibObstacle *o=&g->obstacles[i];
+                o->x-=g->speed*dt;
+                if(o->passed)continue;
+                if(o->x<VIB_PLAYER_X-o->hitWindow){
+                    miss(g);o->passed=1;
+                    if(g->screen==VIB_SCREEN_RESULTS)break;
+                }else if(o->x<=VIB_PLAYER_X+o->hitWindow){
+                    if(!current)current=o;
+                }else if(!pending)pending=o;
             }
-            for (i = g->obstacleCount - 1; i >= 0; --i)
-                if (g->obstacles[i].x + g->obstacles[i].width < 0.0f)
-                    remove_obstacle(g, i);
+            if(g->screen!=VIB_SCREEN_RESULTS&&g->roadPressed&&g->actionTimer==0){
+                if(current){
+                    current->pressed|=g->roadPressed;
+                    if(current->pressed==(unsigned)current->type)judge(g,current);
+                    else if(current->pressed&~(unsigned)current->type){miss(g);current->passed=1;}
+                }else if(pending){
+                    record_early_press(g,pending);
+                }
+            }
+            for(i=g->obstacleCount-1;i>=0;--i)
+                if(g->obstacles[i].x+g->obstacles[i].width<0.0f)
+                    remove_obstacle(g,i);
         }
         if (!g->audioMode && g->screen == VIB_SCREEN_PLAY && g->distance > 18000.0f)
             g->screen = VIB_SCREEN_RESULTS;
