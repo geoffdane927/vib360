@@ -237,7 +237,7 @@ static void render()
         draw_player();
     } else if(g_game.screen==VIB_SCREEN_MENU){
         static const char *courseNames[VIB_COURSE_COUNT]={
-            "BRONZE COURSE","SILVER COURSE","GOLD COURSE","ONE TRACK",
+            "BRONZE - AUTO","SILVER - AUTO","GOLD - AUTO","ONE TRACK",
             "ALL TRACKS","SPEED COURSE 1","SPEED COURSE 2","SPEED COURSE 3",
             "IN ORDER","TUTORIAL"
         };
