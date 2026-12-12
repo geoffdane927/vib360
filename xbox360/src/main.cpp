@@ -315,7 +315,7 @@ static void render()
         text("SCORE",65,45,3,white);number(g_game.score,buf);text(buf,65,75,4,yellow);
         text("EVOLVE",1050,45,3,white);number(g_game.combo,buf);text(buf,1050,75,4,pink);
         text("CHAIN",1050,110,3,white);number(g_game.chain,buf);text(buf,1050,140,4,cyan);
-        text("STAGE",65,140,2,white);number(g_game.level/3+1,buf);text(buf,165,140,2,yellow);
+        text("STAGE",65,140,2,white);number(g_game.level/3,buf);text(buf,165,140,2,yellow);
         text("MISSES",65,170,2,white);number(g_game.missesInStage,buf);text(buf,165,170,2,pink);
         text("OF 3",195,170,2,white);
         {float pos=g_game.audioMode?VibAudio_GetPositionSeconds():VibAudio_GetDemoPositionSeconds();
