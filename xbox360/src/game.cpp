@@ -571,8 +571,12 @@ void VibGame_Update(VibGame *g, const XINPUT_GAMEPAD *pad, float dt)
                     if(current->pressed==(unsigned)current->type){
                         judge(g,current);
                     }else if(g->roadPressed){
-                        current->pressed|=(unsigned)g->roadPressed&(unsigned)current->type;
-                        if(current->pressed==(unsigned)current->type)judge(g,current);
+                        if(g->roadPressed&~(DWORD)current->type){
+                            miss(g);current->passed=1;
+                        }else{
+                            current->pressed|=(unsigned)g->roadPressed;
+                            if(current->pressed==(unsigned)current->type)judge(g,current);
+                        }
                     }
                 }else if(pending&&g->roadPressed){
                     record_early_press(g,pending);
