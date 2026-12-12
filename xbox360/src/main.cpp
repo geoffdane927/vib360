@@ -245,7 +245,7 @@ static void render()
         text("LB BLOCK  RB LOOP  X WAVE  DOWN PIT  BACK PAUSE",225,645,3,white);
         if(g_game.paused){text("PAUSED",540,300,8,yellow);text("BACK TO RESUME",475,385,3,white);}
     } else {
-        text(g_game.audioError==3?"DISC READ ERROR":"RUN COMPLETE",390,155,8,white);text("FINAL SCORE",460,295,4,cyan);
+        text(g_game.audioError==3?"DISC READ ERROR":(g_game.gameOver?"GAME OVER":"RUN COMPLETE"),390,155,8,white);text("FINAL SCORE",460,295,4,cyan);
         number(g_game.score,buf);text(buf,560,350,7,yellow);
         text("BEST COMBO",465,455,4,pink);number(g_game.bestCombo,buf);text(buf,700,455,4,pink);
         text("A MENU   B TITLE",470,565,4,white);
