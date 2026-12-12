@@ -90,7 +90,7 @@ static void judge(VibGame *g, VibObstacle *o)
     if (required && (g->pressed & required) == required) {
         g->score += (g->playerForm == 1 ? 200 : 100) + (g->combo * 10);
         ++g->combo;
-        if (g->playerForm > 0 && g->combo >= 4) g->playerForm = 0;
+        if ((g->playerForm == 2 || g->playerForm == 3) && g->combo >= 4) g->playerForm = 0;
         if (g->playerForm == 0 && g->combo >= 20) g->playerForm = 1;
         if (g->combo > g->bestCombo) g->bestCombo = g->combo;
     } else {
