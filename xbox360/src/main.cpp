@@ -223,25 +223,25 @@ static void draw_player()
         line(hx+21,hy-19,hx+10,hy-21,white);line(hx+10,hy-21,hx+8,hy-31,white);
         line(hx+14,hy-40,hx+21,hy-19,white);line(hx+25,hy-37,hx+10,hy-21,white);
         /* Thin torso, shoulders and articulated limbs. */
-        line(hx-8,hy-2,hx-13,y+15);line(hx-13,y+15,hx-4,y+29);
-        line(hx-4,y+29,hx+7,y+30);line(hx+7,y+30,hx+13,hy-1);
-        line(hx-8,hy+1,hx-17,y+4);line(hx-17,y+4,armLx,armLy);
-        line(hx+10,hy+1,hx+18,y+4);line(hx+18,y+4,armRx,armRy);
+        line(hx-8,hy-2,hx-13,y+15,white);line(hx-13,y+15,hx-4,y+29,white);
+        line(hx-4,y+29,hx+7,y+30,white);line(hx+7,y+30,hx+13,hy-1,white);
+        line(hx-8,hy+1,hx-17,y+4,white);line(hx-17,y+4,armLx,armLy,white);
+        line(hx+10,hy+1,hx+18,y+4,white);line(hx+18,y+4,armRx,armRy,white);
         if(move&VIB_OBS_LOOP){
-            line(armLx,armLy,250,y+20);line(armRx,armRy,250,y+20);
+            line(armLx,armLy,250,y+20,white);line(armRx,armRy,250,y+20,white);
         }
-        line(hx-4,y+29,kneeL,y+43);line(kneeL,y+43,footL,y+48);
-        line(hx+7,y+30,kneeR,y+43);line(kneeR,y+43,footR,y+46);
-        line(footL,y+48,footL-10,y+46);line(footR,y+46,footR+10,y+44);
+        line(hx-4,y+29,kneeL,y+43,white);line(kneeL,y+43,footL,y+48,white);
+        line(hx+7,y+30,kneeR,y+43,white);line(kneeR,y+43,footR,y+46,white);
+        line(footL,y+48,footL-10,y+46,white);line(footR,y+46,footR+10,y+44,white);
         /* Super form adds a small angular crown and fairy wings. */
         if(g_game.playerForm==0){
-            line(hx-15,hy-35,hx-19,hy-48);line(hx-19,hy-48,hx-7,hy-40);
-            line(hx-7,hy-40,hx,hy-53);line(hx,hy-53,hx+7,hy-40);
-            line(hx+7,hy-40,hx+19,hy-48);line(hx+19,hy-48,hx+15,hy-35);
-            line(hx-12,y+9,hx-39,y-4);line(hx-39,y-4,hx-25,y+21);
-            line(hx-25,y+21,hx-12,y+9);
-            line(hx+12,y+9,hx+39,y-4);line(hx+39,y-4,hx+25,y+21);
-            line(hx+25,y+21,hx+12,y+9);
+            line(hx-15,hy-35,hx-19,hy-48,white);line(hx-19,hy-48,hx-7,hy-40,white);
+            line(hx-7,hy-40,hx,hy-53,white);line(hx,hy-53,hx+7,hy-40,white);
+            line(hx+7,hy-40,hx+19,hy-48,white);line(hx+19,hy-48,hx+15,hy-35,white);
+            line(hx-12,y+9,hx-39,y-4,white);line(hx-39,y-4,hx-25,y+21,white);
+            line(hx-25,y+21,hx-12,y+9,white);
+            line(hx+12,y+9,hx+39,y-4,white);line(hx+39,y-4,hx+25,y+21,white);
+            line(hx+25,y+21,hx+12,y+9,white);
         }
     }
 }
@@ -432,7 +432,7 @@ static void render()
 void __cdecl main()
 {
     XINPUT_STATE pad; LARGE_INTEGER frequency,last,now;
-    XInitDevices(0,NULL); VibGame_Init(&g_game);
+    VibGame_Init(&g_game);
     if(VibAudio_Initialize()){
         bool discReady=VibAudio_DiscPresent();
         unsigned trackCount=VibAudio_GetTrackCount();
