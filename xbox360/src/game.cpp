@@ -110,6 +110,7 @@ void VibGame_Update(VibGame *g, const XINPUT_GAMEPAD *pad, float dt)
 
     if (pressed(g, XINPUT_GAMEPAD_BACK)) {
         if (g->screen == VIB_SCREEN_PLAY) { g->paused = !g->paused; if(g->audioMode){if(g->paused)VibAudio_Pause();else VibAudio_Resume();} }
+        else if (g->screen == VIB_SCREEN_ANALYZING) { VibAudio_CancelAnalysis();g->screen=VIB_SCREEN_MENU; }
         else if (g->screen == VIB_SCREEN_TITLE) g->running = false;
         else g->screen = VIB_SCREEN_TITLE;
     }
@@ -132,9 +133,7 @@ void VibGame_Update(VibGame *g, const XINPUT_GAMEPAD *pad, float dt)
                 g->screen = VIB_SCREEN_TUTORIAL;
             } else if(g->selectedTrack==2) {
                 if(!g->cdReady) VibGame_SetAudioDisc(g,VibAudio_DiscPresent(),VibAudio_GetTrackCount());
-                if(g->cdReady && VibAudio_AnalyzeTrack((unsigned)g->cdTrackIndex) && VibAudio_PlayTrack((unsigned)g->cdTrackIndex)){
-                    VibGame_ResetLevel(g);g->audioMode=true;g->screen=VIB_SCREEN_PLAY;
-                }
+                if(g->cdReady && VibAudio_BeginAnalysis((unsigned)g->cdTrackIndex))g->screen=VIB_SCREEN_ANALYZING;
             } else {
                 VibGame_ResetLevel(g);
                 g->screen = VIB_SCREEN_PLAY;
@@ -154,6 +153,15 @@ void VibGame_Update(VibGame *g, const XINPUT_GAMEPAD *pad, float dt)
         if (pressed(g, XINPUT_GAMEPAD_B) || pressed(g, XINPUT_GAMEPAD_DPAD_LEFT)) {
             if (g->tutorialPage > 0) --g->tutorialPage;
             else g->screen = VIB_SCREEN_MENU;
+        }
+        break;
+    case VIB_SCREEN_ANALYZING:
+        if(pressed(g,XINPUT_GAMEPAD_B)){VibAudio_CancelAnalysis();g->screen=VIB_SCREEN_MENU;break;}
+        VibAudio_AnalyzeStep(16);
+        if(VibAudio_AnalysisComplete()){
+            if(VibAudio_AnalysisSucceeded()&&VibAudio_PlayTrack((unsigned)g->cdTrackIndex)){
+                VibGame_ResetLevel(g);g->audioMode=true;g->screen=VIB_SCREEN_PLAY;
+            }else g->screen=VIB_SCREEN_MENU;
         }
         break;
     case VIB_SCREEN_PLAY:
