@@ -33,8 +33,7 @@ void VibGame_ResetLevel(VibGame *g)
     g->distance = 0.0f;
     g->beatClock = 0.0f;
     g->beatIndex = 0;
-    g->lastAudioSector = -1;
-    g->lastAudioSpawn = -10.0f;
+    g->nextAudioEvent = 0;
     g->beatPeriod = 0.5f;
     g->spawnClock = 1.2f;
     g->speed = 330.0f;
@@ -133,7 +132,7 @@ void VibGame_Update(VibGame *g, const XINPUT_GAMEPAD *pad, float dt)
                 g->screen = VIB_SCREEN_TUTORIAL;
             } else if(g->selectedTrack==2) {
                 if(!g->cdReady) VibGame_SetAudioDisc(g,VibAudio_DiscPresent(),VibAudio_GetTrackCount());
-                if(g->cdReady && VibAudio_PlayTrack((unsigned)g->cdTrackIndex)){
+                if(g->cdReady && VibAudio_AnalyzeTrack((unsigned)g->cdTrackIndex) && VibAudio_PlayTrack((unsigned)g->cdTrackIndex)){
                     VibGame_ResetLevel(g);g->audioMode=true;g->screen=VIB_SCREEN_PLAY;
                 }
             } else {
@@ -161,23 +160,22 @@ void VibGame_Update(VibGame *g, const XINPUT_GAMEPAD *pad, float dt)
         if (g->paused) break;
 
         if(g->audioMode){
-            float energy=0.0f,flux=0.0f,brightness=0.0f;
-            int sector;
+            const float lead=3.10f;
+            const VibAudioEvent *event;
             VibAudio_Update();
             if(!VibAudio_IsPlaying() && VibAudio_GetPositionSeconds()>0.0f){g->screen=VIB_SCREEN_RESULTS;break;}
             g->beatClock=VibAudio_GetPositionSeconds();
-            sector=(int)(g->beatClock*75.0f);
-            if(sector!=g->lastAudioSector){
-                g->lastAudioSector=sector;
-                if(VibAudio_GetFeatures(&energy,&flux,&brightness) && flux>0.018f && energy>0.025f && g->beatClock-g->lastAudioSpawn>0.34f){
-                    int type;
-                    if(energy>0.55f)type=VIB_OBS_BLOCK;
-                    else if(brightness>0.24f)type=VIB_OBS_WAVE;
-                    else if(energy<0.10f)type=VIB_OBS_PIT;
-                    else type=VIB_OBS_LOOP;
-                    if(energy>0.72f&&brightness>0.20f)type|=VIB_OBS_WAVE;
-                    spawn(g,type);g->lastAudioSpawn=g->beatClock;
+            while(g->nextAudioEvent<VibAudio_GetEventCount()){
+                float remaining;
+                event=VibAudio_GetEvent(g->nextAudioEvent);
+                if(!event)break;
+                remaining=event->timeSeconds-g->beatClock;
+                if(remaining>lead)break;
+                if(g->obstacleCount<32){
+                    spawn(g,event->obstacleType);
+                    g->obstacles[g->obstacleCount-1].x=VIB_PLAYER_X+g->speed*remaining;
                 }
+                ++g->nextAudioEvent;
             }
         } else {
             g->beatClock += dt;
