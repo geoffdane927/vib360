@@ -64,6 +64,7 @@
     <ClCompile Include="audio_cd\audio_toc.cpp" />
     <ClInclude Include="src\game.h" />
     <ClInclude Include="src\audio_cd.h" />
+    <ClInclude Include="src\kernel_compat.h" />
     <ClInclude Include="src\custom_course.h" />
     <ClInclude Include="audio_cd\audio_toc.h" />
   </ItemGroup>
