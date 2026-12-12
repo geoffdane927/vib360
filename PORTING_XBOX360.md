@@ -25,7 +25,7 @@ The Xbox project includes:
 - Audio-CD track selection and waveform-derived obstacle charts for the selected audio track.
 - Demo and CD playback clocks based on XAudio2 sample counts, with pause/resume.
 
-The CD course analyzer reads the selected track before playback on a dedicated worker thread and builds timed events from 22.05 kHz mono audio in 128-sample blocks, using short-term (3-block) versus background (31-block) power to locate onset peaks; low-/high-frequency energy at each peak selects a road type. Events are placed ahead of Vibri so each obstacle reaches the player on the corresponding music time. This is a native approximation of the game's music-to-course behavior; it is not claimed to reproduce NanaOn-Sha's proprietary analysis algorithm.
+The CD course analyzer reads the selected track before playback on a dedicated worker thread and builds timed events from 22.05 kHz mono audio in 128-sample blocks, using short-term (3-block) versus background (31-block) power to locate onset peaks; low-/high-frequency energy at each peak selects a road type. Events are placed ahead of Vibri so each obstacle reaches the player on the corresponding music time. The onset peak picker uses the same general block-based approach visible in the public decompilation, but the road-pattern mapping is independently implemented because the original `system3.fsl` analysis script is not included. This is not a bit-for-bit reproduction of the original music-to-course pipeline.
 
 ## Audio-CD backend
 
@@ -65,7 +65,7 @@ The project has not been built with the proprietary XDK in this environment and 
 - Add the original voice samples and full original sound-effect set; current hit/miss tones are generated.
 - Complete drive removal/reinsert recovery and exhaustive audio underrun handling.
 - Finish the native XDK build configuration before beginning the hardware-debugging phase.
-- Persist high scores and options to console storage instead of keeping them only in RAM.
+- Keep the three-place per-course high-score table in RAM only. This matches the original game's behavior; it intentionally does not save scores across power cycles.
 
 The user's requested order is to complete the port first and debug afterward. This branch is being developed toward that goal; no hardware-debugging success is claimed.
 
