@@ -306,7 +306,9 @@ static void render()
         text("BEST COMBO",465,455,4,pink);number(g_game.bestCombo,buf);text(buf,700,455,4,pink);
         text("MISSES",465,510,3,cyan);number(g_game.misses,buf);text(buf,600,510,3,white);
         text("RANK",760,510,3,cyan);text(g_game.playerForm==0?"S":(g_game.playerForm==1?"A":(g_game.playerForm==2?"B":"C")),850,510,4,yellow);
-        text("A MENU   B TITLE",470,585,4,white);
+        {static const int rankBonus[4]={30,20,15,0};int bonus=g_game.score*rankBonus[g_game.playerForm]/100;
+         text("FORM BONUS",465,555,3,cyan);number(bonus,buf);text(buf,650,555,3,yellow);}
+        text("A MENU   B TITLE",470,620,4,white);
     }
     flushGeometry();
     g_device->EndScene();
