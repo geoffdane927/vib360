@@ -259,7 +259,7 @@ void __cdecl main()
     XINPUT_STATE pad; LARGE_INTEGER frequency,last,now;
     XInitDevices(0,NULL); VibGame_Init(&g_game);
     if(VibAudio_Initialize())VibGame_SetAudioDisc(&g_game,VibAudio_DiscPresent(),VibAudio_GetTrackCount());
-    if(!InitializeVideo())for(;;)Sleep(1000);
+    if(!InitializeVideo()){VibAudio_Shutdown();return;}
     QueryPerformanceFrequency(&frequency);QueryPerformanceCounter(&last);
     while(g_game.running){
         float dt;
