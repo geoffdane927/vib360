@@ -28,8 +28,10 @@ if not "%~3"=="" (
   "%XBCP%" /Y "%~1" "%~2"
 )
 if errorlevel 1 (
-  echo ERROR: xbcp failed. Check the default console in Neighborhood and verify XBDM is running.
-  exit /b 6
+  echo WARNING: xbcp could not reach the selected console. The XEX was built successfully but was NOT deployed.
+  echo WARNING: Check the default console IP in Neighborhood and verify that XBDM is running on the Xbox 360.
+  echo WARNING: You can deploy later by running this script again with the built XEX path.
+  exit /b 0
 )
 echo Deployment completed. Launch VibRibbon360.xex from Neighborhood or your dashboard.
 exit /b 0
