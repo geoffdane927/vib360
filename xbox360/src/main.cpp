@@ -224,6 +224,12 @@ static void render()
     } else if(g_game.screen==VIB_SCREEN_PLAY){
         text("SCORE",65,45,3,white);number(g_game.score,buf);text(buf,65,75,4,yellow);
         text("COMBO",1050,45,3,white);number(g_game.combo,buf);text(buf,1050,75,4,pink);
+        {float pos=g_game.audioMode?VibAudio_GetPositionSeconds():VibAudio_GetDemoPositionSeconds();
+         float duration=g_game.audioMode?VibAudio_GetDurationSeconds():8.0f;
+         float fraction=duration>0.0f?pos/duration:0.0f;
+         if(!g_game.audioMode)fraction-=floorf(fraction);
+         if(fraction<0.0f)fraction=0.0f;if(fraction>1.0f)fraction=1.0f;
+         quad(320,32,640,5,D3DCOLOR_XRGB(55,65,80));quad(320,32,640*fraction,5,cyan);}
         text("FORM",560,45,3,white);
         text(g_game.playerForm==0?"RABBIT":(g_game.playerForm==1?"QUEEN":(g_game.playerForm==2?"FROG":"WORM")),560,75,3,yellow);
         {int road;float px=70.0f,py=ribbonY(px);for(road=1;road<=64;road++){float nx=70.0f+road*17.8f,ny=ribbonY(nx);line(px,py,nx,ny,cyan);px=nx;py=ny;}}
