@@ -30,6 +30,7 @@ void VibAudio_StopDemoMusic();
 bool VibAudio_IsDemoPlaying();
 float VibAudio_GetDemoPositionSeconds();
 bool VibAudio_IsPlaying();
+bool VibAudio_HasError();
 float VibAudio_GetPositionSeconds();
 float VibAudio_GetDurationSeconds();
 #endif
