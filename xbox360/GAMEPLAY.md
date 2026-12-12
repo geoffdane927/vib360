@@ -46,3 +46,10 @@ The game rescans the disc when starting a course. In the menu, use X to rescan m
 The audio-CD analyzer downsamples CD-DA to 22.05 kHz mono, processes 128-sample blocks, and selects onset peaks by comparing recent power against a longer background window. Low-/high-frequency energy at each selected peak chooses a single or combined road. During playback, the chart is scheduled from XAudio2's sample clock so obstacle timing follows the music.
 
 This is an independent approximation of the original music-to-road generation. It uses block-based onset peak selection and a local road-type mapper, but the original `system3.fsl` analysis script and licensed audio are not included in this repository.
+
+
+## Input buffering and course fallback
+
+Correct road inputs made just before an obstacle reaches the hit window are buffered on that specific obstacle. A complete early chord is accepted when the obstacle reaches the player; partial chords can be completed inside the window. Incorrect early inputs do not award score or leak into later obstacles, while incorrect in-window inputs still count as misses.
+
+If CD onset analysis produces no usable events (for example, a very quiet or heavily compressed track), the selected track still plays and a tempo-based fallback chart is generated for its duration. The gameplay HUD also shows the current evolution stage, misses accumulated in that stage, and speed-course progress.
