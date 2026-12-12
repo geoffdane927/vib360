@@ -36,6 +36,7 @@ void VibGame_ResetLevel(VibGame *g)
     g->speed = 330.0f;
     g->playerForm = 0;
     g->audioMode = false;
+    g->audioError = 0;
     g->demoMusicMode = false;
     g->paused = false;
 }
@@ -134,7 +135,9 @@ void VibGame_Update(VibGame *g, const XINPUT_GAMEPAD *pad, float dt)
                 g->screen = VIB_SCREEN_TUTORIAL;
             } else if(g->selectedTrack==2) {
                 VibGame_SetAudioDisc(g,VibAudio_DiscPresent(),VibAudio_GetTrackCount());
-                if(g->cdReady && VibAudio_BeginAnalysis((unsigned)g->cdTrackIndex))g->screen=VIB_SCREEN_ANALYZING;
+                if(!g->cdReady)g->audioError=1;
+                else if(VibAudio_BeginAnalysis((unsigned)g->cdTrackIndex)){g->audioError=0;g->screen=VIB_SCREEN_ANALYZING;}
+                else g->audioError=2;
             } else {
                 VibGame_ResetLevel(g);
                 g->speed=300.0f+(float)g->difficulty*35.0f;
@@ -166,7 +169,7 @@ void VibGame_Update(VibGame *g, const XINPUT_GAMEPAD *pad, float dt)
         if(VibAudio_AnalysisComplete()){
             if(VibAudio_AnalysisSucceeded()&&VibAudio_PlayTrack((unsigned)g->cdTrackIndex)){
                 VibGame_ResetLevel(g);g->speed=300.0f+(float)g->difficulty*35.0f;g->audioMode=true;g->screen=VIB_SCREEN_PLAY;
-            }else g->screen=VIB_SCREEN_MENU;
+            }else {g->audioError=2;g->screen=VIB_SCREEN_MENU;}
         }
         break;
     case VIB_SCREEN_PLAY:
@@ -176,7 +179,7 @@ void VibGame_Update(VibGame *g, const XINPUT_GAMEPAD *pad, float dt)
             const float lead=(1280.0f-VIB_PLAYER_X)/g->speed;
             const VibAudioEvent *event;
             VibAudio_Update();
-            if(!VibAudio_IsPlaying() && (VibAudio_GetPositionSeconds()>0.0f||VibAudio_HasError())){VibAudio_Stop();g->screen=VIB_SCREEN_RESULTS;break;}
+            if(!VibAudio_IsPlaying() && (VibAudio_GetPositionSeconds()>0.0f||VibAudio_HasError())){if(VibAudio_HasError())g->audioError=3;VibAudio_Stop();g->screen=VIB_SCREEN_RESULTS;break;}
             g->beatClock=VibAudio_GetPositionSeconds();
             while(g->nextAudioEvent<VibAudio_GetEventCount()){
                 float remaining;
