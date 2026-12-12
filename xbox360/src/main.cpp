@@ -223,13 +223,15 @@ static void render()
 {
     const DWORD white=D3DCOLOR_XRGB(245,245,235), cyan=D3DCOLOR_XRGB(95,225,230);
     const DWORD pink=D3DCOLOR_XRGB(255,100,180), yellow=D3DCOLOR_XRGB(255,220,100);
-    char buf[24]; int i;
+    char buf[24],countbuf[24]; int i;
     g_vertexCount=0;
     g_device->Clear(0,NULL,D3DCLEAR_TARGET,D3DCOLOR_XRGB(0,0,0),1.0f,0);
     g_device->BeginScene();
     if(g_game.screen==VIB_SCREEN_TITLE){
         text("VIB RIBBON",430,190,12,white);text("XBOX 360",510,335,5,cyan);text("PRESS A TO START",450,535,4,pink);
         circle(640,300,92,white);
+        {int road;float px=70.0f,py=ribbonY(px);for(road=1;road<=64;road++){float nx=70.0f+road*17.8f,ny=ribbonY(nx);line(px,py,nx,ny,cyan);px=nx;py=ny;}}
+        draw_player();
     } else if(g_game.screen==VIB_SCREEN_MENU){
         text("VIB RIBBON",490,110,8,white);
         text("START GAME",420,280,5,g_game.selectedTrack==0?yellow:white);
