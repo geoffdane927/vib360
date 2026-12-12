@@ -23,7 +23,7 @@ The Xbox project includes:
 - Audio-CD track selection and waveform-derived obstacle charts for the selected audio track.
 - Demo and CD playback clocks based on XAudio2 sample counts, with pause/resume.
 
-The CD course analyzer reads the selected track before playback and builds timed events from per-sector RMS level, positive energy change, and a simple high-frequency/brightness estimate. Events are placed ahead of Vibri so each obstacle reaches the player on the corresponding music time. This is a native approximation of the game's music-to-course behavior; it is not claimed to reproduce NanaOn-Sha's proprietary analysis algorithm.
+The CD course analyzer reads the selected track before playback and builds timed events from per-sector RMS level, positive energy change, and low-/high-frequency energy estimates from a one-pole filter. Events are placed ahead of Vibri so each obstacle reaches the player on the corresponding music time. This is a native approximation of the game's music-to-course behavior; it is not claimed to reproduce NanaOn-Sha's proprietary analysis algorithm.
 
 ## Audio-CD backend
 
