@@ -42,6 +42,7 @@ struct VibGame {
     float speedMin;
     float speedMax;
     int speedPoints;
+    int speedScored;
     int difficulty;
     int cdTrackIndex;
     unsigned cdTrackCount;
