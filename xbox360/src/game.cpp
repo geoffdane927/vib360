@@ -38,6 +38,7 @@ void VibGame_ResetLevel(VibGame *g)
     g->misses = 0;
     g->distance = 0.0f;
     g->beatClock = 0.0f;
+    g->beatIndex = 0;
     g->beatPeriod = 0.5f;
     g->spawnClock = 1.2f;
     g->speed = 330.0f;
@@ -115,7 +116,7 @@ void VibGame_Update(VibGame *g, const XINPUT_GAMEPAD *pad, float dt)
         if (pressed(g, XINPUT_GAMEPAD_DPAD_UP) || pressed(g, XINPUT_GAMEPAD_DPAD_DOWN))
             g->selectedTrack = 1 - g->selectedTrack;
         if (pressed(g, XINPUT_GAMEPAD_A) || pressed(g, XINPUT_GAMEPAD_START)) {
-            if (g->selectedTrack == 0) {
+            if (g->selectedTrack == 1) {
                 g->tutorialPage = 0;
                 g->screen = VIB_SCREEN_TUTORIAL;
             } else {
@@ -157,11 +158,10 @@ void VibGame_Update(VibGame *g, const XINPUT_GAMEPAD *pad, float dt)
                     -1, 0, -1, 2, 1, -1, 3, -1,
                      0, -1, 4, -1, 2, 5, -1, 1
                 };
-                static int beatIndex = 0;
-                int pattern = phrase[beatIndex & 15];
+                int pattern = phrase[g->beatIndex & 15];
                 if (pattern >= 0 && g->distance > 350.0f)
                     spawn(g, pattern);
-                ++beatIndex;
+                ++g->beatIndex;
             }
         }
         {
