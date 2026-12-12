@@ -4,7 +4,7 @@
 
 Open `vib360_xbox360.sln` in Visual Studio 2010 with the full Microsoft Xbox 360 XDK installed. Select `Debug | Xbox 360` or `Release | Xbox 360`.
 
-The XDK project is separate from the original MIPS/PSY-Q decompilation Makefile. It compiles the native game loop, vector renderer, game rules, CD-DA backend, and TOC parser. The link settings include XAPI, Direct3D 9, XAudio2, and Xbox kernel libraries.
+The XDK project is separate from the original MIPS/PSY-Q decompilation Makefile. It compiles the native game loop, shader-based vector renderer, game rules, CD-DA backend, and TOC parser. The link settings include XAPI, Direct3D 9, XAudio2, and Xbox kernel libraries.\n\nBefore compiling C++, the project runs `build-shaders.cmd`. It uses the XDK `fxc.exe` to compile `flat_color.vsh` and `flat_color.psh` as Shader Model 3.0 vertex/pixel shaders, then embeds their token streams into `src/shaders_generated.h` with the included PowerShell script. The renderer uses an explicit vertex declaration and shaders; it does not rely on the desktop fixed-function FVF pipeline.
 
 ## What the current native target contains
 
