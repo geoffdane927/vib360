@@ -444,6 +444,7 @@ void VibGame_Update(VibGame *g, const XINPUT_GAMEPAD *pad, float dt)
             for(i=0;i<g->obstacleCount;i++){
                 VibObstacle *o=&g->obstacles[i];
                 o->x-=g->speed*dt;
+                o->hitWindow=g->speed*0.20f;
                 if(o->passed)continue;
                 if(o->x<VIB_PLAYER_X-o->hitWindow){
                     miss(g);o->passed=1;
@@ -452,7 +453,10 @@ void VibGame_Update(VibGame *g, const XINPUT_GAMEPAD *pad, float dt)
                     if(!current)current=o;
                 }else if(!pending)pending=o;
             }
-            if(g->screen!=VIB_SCREEN_RESULTS&&g->roadPressed&&g->actionTimer==0){
+            if(g->screen!=VIB_SCREEN_RESULTS&&g->courseAuto&&current&&current->x<=VIB_PLAYER_X){
+                current->pressed=(unsigned)current->type;
+                judge(g,current);
+            }else if(g->screen!=VIB_SCREEN_RESULTS&&!g->courseAuto&&g->roadPressed&&g->actionTimer==0){
                 if(current){
                     current->pressed|=g->roadPressed;
                     if(current->pressed==(unsigned)current->type)judge(g,current);
