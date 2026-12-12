@@ -71,6 +71,9 @@ static ULONG s_totalSamples=0;
 static bool s_initialized=false;
 static bool s_playing=false;
 static bool s_discPresent=false;
+static VibAudioEvent s_chart[4096];
+static unsigned s_chartCount=0;
+static unsigned s_chartTrack=0xFFFFFFFF;
 
 static bool vib_open_drive()
 {
@@ -207,6 +210,58 @@ const VibCdTrack *VibAudio_GetTrack(unsigned index)
     return NULL;
 }
 
+bool VibAudio_AnalyzeTrack(unsigned index)
+{
+    const VibCdTrack *track=VibAudio_GetTrack(index);
+    BYTE *buffer;
+    ULONG lba;
+    float previous=0.0f,lastEvent=-10.0f;
+    if(!s_initialized||!s_discPresent||!track)return false;
+    if(!s_drive&&!vib_open_drive())return false;
+    buffer=(BYTE *)MmAllocatePhysicalMemoryEx(0,VIB_AUDIO_BUFFER_BYTES,PAGE_READWRITE,0,0xFFFFFFFF,VIB_DMA_ALIGNMENT);
+    if(!buffer)return false;
+    s_chartCount=0;s_chartTrack=index;
+    for(lba=track->start_lba;lba<track->end_lba;){
+        ULONG sectors=track->end_lba-lba;
+        ULONG sector;
+        if(sectors>VIB_SECTORS_PER_BUFFER)sectors=VIB_SECTORS_PER_BUFFER;
+        if(!vib_read_sectors(lba,sectors,buffer)){MmFreePhysicalMemory(0,buffer);s_chartCount=0;return false;}
+        for(sector=0;sector<sectors;sector++){
+            const SHORT *pcm=(const SHORT *)(buffer+sector*VIB_CD_SECTOR_BYTES);
+            double sum=0.0,edge=0.0;SHORT pl=0,pr=0;ULONG frame;
+            float energy,flux,brightness,time;
+            for(frame=0;frame<588;frame++){
+                SHORT left=pcm[frame*2],right=pcm[frame*2+1];
+                sum+=(double)left*left+(double)right*right;
+                if(frame)edge+=(double)abs((int)left-(int)pl)+(double)abs((int)right-(int)pr);
+                pl=left;pr=right;
+            }
+            energy=(float)sqrt(sum/(1176.0*1073741824.0));
+            flux=energy>previous?energy-previous:0.0f;
+            brightness=(float)(edge/(1174.0*65536.0));
+            time=(float)(lba+sector-track->start_lba)/75.0f;
+            if(flux>0.012f&&energy>0.018f&&time-lastEvent>0.30f&&s_chartCount<4096){
+                int type;
+                if(energy>0.55f)type=1;
+                else if(brightness>0.22f)type=4;
+                else if(energy<0.10f)type=8;
+                else type=2;
+                if(energy>0.72f&&brightness>0.18f)type|=4;
+                if(flux>0.10f&&energy>0.42f)type|=8;
+                s_chart[s_chartCount].timeSeconds=time;
+                s_chart[s_chartCount].obstacleType=type;
+                ++s_chartCount;lastEvent=time;
+            }
+            previous=energy;
+        }
+        lba+=sectors;
+    }
+    MmFreePhysicalMemory(0,buffer);
+    return s_chartCount>0;
+}
+unsigned VibAudio_GetEventCount(){return s_chartCount;}
+const VibAudioEvent *VibAudio_GetEvent(unsigned index){return index<s_chartCount?&s_chart[index]:NULL;}
+
 bool VibAudio_PlayTrack(unsigned index)
 {
     const VibCdTrack *track;
@@ -214,6 +269,7 @@ bool VibAudio_PlayTrack(unsigned index)
     unsigned i;
     if(!s_initialized||!s_discPresent)return false;
     if(!s_drive&&!vib_open_drive())return false;
+    if(s_chartTrack!=index||s_chartCount==0)if(!VibAudio_AnalyzeTrack(index))return false;
     track=VibAudio_GetTrack(index);
     if(!track||track->end_lba<=track->start_lba)return false;
     vib_flush_voice();
