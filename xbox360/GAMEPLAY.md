@@ -19,11 +19,11 @@ Shoulders and triggers are aliases, as are the two directions on the D-pad and t
 
 ## Course modes
 
-- **Bronze, Silver, Gold**: play the corresponding pair of audio-CD tracks when present; if those tracks are unavailable, use the generated demo music. The three modes progressively increase speed and road density.
+- **Bronze, Silver, Gold**: automatic showcase courses that play the corresponding pair of audio-CD tracks when present; if those tracks are unavailable, use generated demo music. The three modes progressively increase speed and road density.
 - **One Track**: play the selected audio-CD track.
 - **All Tracks**: play every audio-CD track in shuffled order.
 - **Speed Course 1, 2, 3**: play the selected track while the ribbon accelerates toward progressively higher target speeds.
-- **In Order**: automatically clear every road while playing all audio-CD tracks in their original order.
+- **In Order**: play every audio-CD track in its original order, with normal player-controlled road inputs.
 - **Tutorial**: five illustrated pages introducing the ribbon, all road controls, combined shapes, scoring, and Vibri's evolution.
 
 The game rescans the disc when starting a course. In the menu, use X to rescan manually; use left/right to choose a track in One Track and Speed Course modes.
