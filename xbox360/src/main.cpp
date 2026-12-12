@@ -2,7 +2,7 @@
 #include <d3d9.h>
 
 static IDirect3D9 *g_d3d = NULL;
-static IDirect3DDevice9 *g_device = NULL;
+static D3DDevice *g_device = NULL;
 
 static bool InitializeVideo()
 {
@@ -24,8 +24,11 @@ static bool InitializeVideo()
     if (!g_d3d)
         return false;
 
+    /* The Xbox 360 XDK exposes its device as D3DDevice, not the desktop
+       IDirect3DDevice9 typedef. */
     if (FAILED(g_d3d->CreateDevice(0, D3DDEVTYPE_HAL, NULL,
-        D3DCREATE_HARDWARE_VERTEXPROCESSING, &pp, &g_device)))
+        D3DCREATE_HARDWARE_VERTEXPROCESSING, &pp,
+        reinterpret_cast<IDirect3DDevice9 **>(&g_device))))
         return false;
 
     return true;
