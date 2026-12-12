@@ -345,8 +345,13 @@ void VibGame_Update(VibGame *g, const XINPUT_GAMEPAD *pad, float dt)
                 g->previousButtons=buttons;g->previousRoadButtons=roadDown;
                 g->audioMode=true;g->screen=VIB_SCREEN_PLAY;
             }else{
-                VibAudio_Stop();g->audioError=2;g->audioMode=false;
-                g->screen=(g->trackQueueIndex==0)?VIB_SCREEN_MENU:VIB_SCREEN_RESULTS;
+                VibAudio_Stop();g->audioMode=false;
+                if(g->courseMode<=VIB_COURSE_GOLD&&g->trackQueueIndex==0){
+                    g->audioError=0;g->demoMusicMode=VibAudio_PlayDemoMusic();reset_track_state(g);g->screen=VIB_SCREEN_PLAY;
+                }else{
+                    g->audioError=2;
+                    g->screen=(g->trackQueueIndex==0)?VIB_SCREEN_MENU:VIB_SCREEN_RESULTS;
+                }
             }
         }
         break;
