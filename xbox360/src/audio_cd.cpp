@@ -31,7 +31,7 @@ typedef struct {
     UCHAR lun;
     UCHAR cdbLength;
     UCHAR senseInfoLength;
-    ULONG dataIn;
+    UCHAR dataIn;
     ULONG transferBytes;
     ULONG timeoutSeconds;
     void *data;
