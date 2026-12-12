@@ -1,0 +1,8 @@
+; XAudio2's Xbox 360 static library imports these XBDM queue exports.
+; Ordinals are from the Xbox 360 XBDM export table.
+LIBRARY xbdm.xex
+EXPORTS
+    XLFQueueAdd       @302
+    XLFQueueCreate    @304
+    XLFQueueDestroy   @305
+    XLFQueueRemove    @308
