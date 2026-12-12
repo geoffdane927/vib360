@@ -61,7 +61,7 @@ static BYTE *s_demoData=NULL;
 static volatile LONG s_demoPlaying=0,s_demoPaused=0;
 static VibAudioCallback s_callback;
 static VibAudioBuffer s_effectSlot;
-static SHORT s_effectPcm[4410*2];
+static SHORT *s_effectPcm=NULL;
 static bool s_effectStarted=false;
 static VibAudioBuffer s_buffers[VIB_AUDIO_BUFFER_COUNT];
 static HANDLE s_drive=NULL;
@@ -211,11 +211,12 @@ bool VibAudio_Initialize()
     if(XexGetModuleHandle("xboxkrnl.exe",&module)==0&&module&&
        XexGetProcedureAddress(module,VIB_NT_DEVICE_IO_CONTROL_FILE,&address)==0&&address)
         s_deviceIo=(VibDeviceIoControl)address;
+    s_effectPcm=(SHORT *)MmAllocatePhysicalMemoryEx(0,4410*2*sizeof(SHORT),PAGE_READWRITE,0,0xFFFFFFFF,VIB_DMA_ALIGNMENT);
     s_effectSlot.data=(BYTE *)s_effectPcm;s_effectSlot.free=1;
     ZeroMemory(&effectFormat,sizeof(effectFormat));
     effectFormat.wFormatTag=WAVE_FORMAT_PCM;effectFormat.nChannels=2;effectFormat.nSamplesPerSec=44100;
     effectFormat.nAvgBytesPerSec=176400;effectFormat.nBlockAlign=4;effectFormat.wBitsPerSample=16;
-    if(FAILED(s_engine->CreateSourceVoice(&s_effectVoice,&effectFormat,0,XAUDIO2_DEFAULT_FREQ_RATIO,&s_callback,NULL,NULL)))s_effectVoice=NULL;
+    if(!s_effectPcm||FAILED(s_engine->CreateSourceVoice(&s_effectVoice,&effectFormat,0,XAUDIO2_DEFAULT_FREQ_RATIO,&s_callback,NULL,NULL)))s_effectVoice=NULL;
     s_initialized=true;
     return true;
 }
@@ -427,7 +428,7 @@ void VibAudio_Update(){if(!s_worker&&s_playing)vib_audio_pump();}
 void VibAudio_PlayEffect(bool success,unsigned combo)
 {
     XAUDIO2_BUFFER buffer;unsigned i;float frequency=success?(520.0f+(float)(combo%20)*18.0f):155.0f;
-    if(!s_effectVoice||!InterlockedCompareExchange(&s_effectSlot.free,0,1))return;
+    if(!s_effectVoice||!s_effectPcm||!InterlockedCompareExchange(&s_effectSlot.free,0,1))return;
     for(i=0;i<4410;i++){
         float envelope=1.0f-(float)i/4410.0f;
         SHORT sample=(SHORT)(sinf(6.2831853f*frequency*(float)i/44100.0f)*5200.0f*envelope);
@@ -522,5 +523,6 @@ void VibAudio_Shutdown()
     for(i=0;i<VIB_AUDIO_BUFFER_COUNT;i++)if(s_buffers[i].data){
         MmFreePhysicalMemory(0,s_buffers[i].data);s_buffers[i].data=NULL;
     }
+    if(s_effectPcm){MmFreePhysicalMemory(0,s_effectPcm);s_effectPcm=NULL;s_effectSlot.data=NULL;}
     s_initialized=false;
 }
