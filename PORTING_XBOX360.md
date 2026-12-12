@@ -20,7 +20,7 @@ The Xbox project includes:
 - Approximately 0.2-second timing windows, early-press bonuses, single/double road scoring, a ten-hit chain bonus, Queen-form score doubling, 18-hit evolution, staged form degradation, and game-over after the final Worm stage.
 - Nine course modes: Bronze, Silver, Gold, One Track, All Tracks (shuffled), Speed Courses 1–3, and In Order (automatic play), plus the tutorial. Bronze/Silver/Gold are automatic showcase courses using their corresponding pairs of CD tracks when available, with generated demo music as a fallback.
 - Speed courses accelerate toward their course-specific target speeds; In Order plays the disc tracks sequentially with normal player input.
-- Controller vibration on misses.
+- Controller vibration on misses and a three-place in-memory high-score table per course (not persisted across power cycles).
 - A deterministic demo course with an original generated 120-BPM music loop and synthesized hit/miss tones.
 - Audio-CD track selection and waveform-derived obstacle charts for the selected audio track.
 - Demo and CD playback clocks based on XAudio2 sample counts, with pause/resume.
