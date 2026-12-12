@@ -18,8 +18,8 @@ The Xbox project includes:
 - A ribbon course with block, loop, wave, pit, and combined obstacles.
 - Xbox mappings: **LB/LT = block, RB/RT = loop, D-pad Up/Down = pit, Y/A = wave**. Combined obstacles accept their required actions sequentially within the timing window.
 - Approximately 0.2-second timing windows, early-press bonuses, single/double road scoring, a ten-hit chain bonus, Queen-form score doubling, 18-hit evolution, staged form degradation, and game-over after the final Worm stage.
-- Nine course modes: Bronze, Silver, Gold, One Track, All Tracks (shuffled), Speed Courses 1–3, and In Order (automatic play), plus the tutorial. Bronze/Silver/Gold use their corresponding pairs of CD tracks when available and fall back to generated demo music otherwise.
-- Speed courses accelerate toward their course-specific target speeds; the In Order course automatically clears the roads while playing the disc tracks in sequence.
+- Nine course modes: Bronze, Silver, Gold, One Track, All Tracks (shuffled), Speed Courses 1–3, and In Order (automatic play), plus the tutorial. Bronze/Silver/Gold are automatic showcase courses using their corresponding pairs of CD tracks when available, with generated demo music as a fallback.
+- Speed courses accelerate toward their course-specific target speeds; In Order plays the disc tracks sequentially with normal player input.
 - Controller vibration on misses.
 - A deterministic demo course with an original generated 120-BPM music loop and synthesized hit/miss tones.
 - Audio-CD track selection and waveform-derived obstacle charts for the selected audio track.
