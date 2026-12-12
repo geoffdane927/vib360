@@ -226,7 +226,7 @@ static void judge(VibGame *g, VibObstacle *o)
     ++g->chain;if(g->chain>10)g->chain=10;
     if(g->chain>g->bestCombo)g->bestCombo=g->chain;
     if(g->speedCourse&&g->speedPoints>0){
-        g->speedScored+=base+bonus;
+        g->speedScored+=base+bonus+g->chain;
         float progress=(float)g->speedScored/(float)g->speedPoints;
         if(progress>1.0f)progress=1.0f;
         if(progress<0.0f)progress=0.0f;
