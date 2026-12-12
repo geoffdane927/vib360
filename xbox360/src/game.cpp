@@ -141,7 +141,11 @@ void VibGame_Update(VibGame *g, const XINPUT_GAMEPAD *pad, float dt)
                 g->tutorialPage = 0;
                 g->screen = VIB_SCREEN_TUTORIAL;
             } else if(g->selectedTrack==2) {
-                VibGame_SetAudioDisc(g,VibAudio_DiscPresent(),VibAudio_GetTrackCount());
+                {
+                    bool discReady=VibAudio_DiscPresent();
+                    unsigned trackCount=VibAudio_GetTrackCount();
+                    VibGame_SetAudioDisc(g,discReady,trackCount);
+                }
                 if(!g->cdReady)g->audioError=1;
                 else if(VibAudio_BeginAnalysis((unsigned)g->cdTrackIndex)){g->audioError=0;g->screen=VIB_SCREEN_ANALYZING;}
                 else g->audioError=2;
