@@ -25,6 +25,7 @@ struct VibGame {
     int score;
     int courseBonus;
     int finalScore;
+    int resultTimeSeconds;
     int highScores[9][3];
     int highScoreRank;
     bool newHighScore;
