@@ -102,9 +102,13 @@ static unsigned s_chartCount=0;
 static unsigned s_chartTrack=0xFFFFFFFF;
 static BYTE *s_analysisBuffer=NULL;
 static ULONG s_analysisLba=0,s_analysisStart=0,s_analysisEnd=0;
-static bool s_analysisActive=false,s_analysisComplete=false,s_analysisSuccess=false;
+static volatile bool s_analysisActive=false,s_analysisComplete=false,s_analysisSuccess=false;
+static HANDLE s_analysisWorker=NULL;
+static volatile LONG s_analysisStop=0;
 
 static DWORD WINAPI vib_audio_worker(LPVOID context);
+static DWORD WINAPI vib_analysis_worker(LPVOID context);
+static bool vib_analyze_step_internal(unsigned maxSectors);
 
 static bool vib_open_drive()
 {
@@ -423,8 +427,15 @@ static void vib_reset_analysis_state()
 
 void VibAudio_CancelAnalysis()
 {
+    if(s_analysisWorker){
+        InterlockedExchange(&s_analysisStop,1);
+        WaitForSingleObject(s_analysisWorker,INFINITE);
+        CloseHandle(s_analysisWorker);
+        s_analysisWorker=NULL;
+    }
     if(s_analysisBuffer){MmFreePhysicalMemory(0,s_analysisBuffer);s_analysisBuffer=NULL;}
     s_analysisActive=false;s_analysisComplete=false;s_analysisSuccess=false;
+    InterlockedExchange(&s_analysisStop,0);
     s_chartCount=0;s_chartTrack=0xFFFFFFFF;
     vib_reset_analysis_state();
 }
@@ -440,18 +451,27 @@ bool VibAudio_BeginAnalysis(unsigned index)
     vib_reset_analysis_state();
     s_chartCount=0;s_chartTrack=index;
     s_analysisActive=true;s_analysisComplete=false;s_analysisSuccess=false;
+    InterlockedExchange(&s_analysisStop,0);
+    s_analysisWorker=CreateThread(NULL,0,(LPTHREAD_START_ROUTINE)vib_analysis_worker,NULL,0,NULL);
+    if(!s_analysisWorker){
+        s_analysisActive=false;
+        MmFreePhysicalMemory(0,s_analysisBuffer);s_analysisBuffer=NULL;
+        return false;
+    }
     return true;
 }
-bool VibAudio_AnalyzeStep(unsigned maxSectors)
+static bool vib_analyze_step_internal(unsigned maxSectors)
 {
     ULONG sectors,sector;
-    if(!s_analysisActive)return s_analysisComplete;
+    if(!s_analysisActive||InterlockedCompareExchange(&s_analysisStop,0,0))return false;
     if(maxSectors==0)return false;
     if(maxSectors>VIB_SECTORS_PER_BUFFER)maxSectors=VIB_SECTORS_PER_BUFFER;
     sectors=s_analysisEnd-s_analysisLba;
     if(sectors>maxSectors)sectors=maxSectors;
     if(sectors&&!vib_read_sectors(s_analysisLba,sectors,s_analysisBuffer)){
-        VibAudio_CancelAnalysis();s_analysisComplete=true;return true;
+        s_analysisActive=false;s_analysisComplete=true;s_analysisSuccess=false;
+        if(s_analysisBuffer){MmFreePhysicalMemory(0,s_analysisBuffer);s_analysisBuffer=NULL;}
+        return true;
     }
     for(sector=0;sector<sectors;sector++){
         const SHORT *pcm=(const SHORT *)(s_analysisBuffer+sector*VIB_CD_SECTOR_BYTES);
@@ -474,7 +494,25 @@ bool VibAudio_AnalyzeStep(unsigned maxSectors)
     }
     return false;
 }
-bool VibAudio_AnalysisComplete(){return s_analysisComplete;}
+static DWORD WINAPI vib_analysis_worker(LPVOID context)
+{
+    (void)context;
+    while(s_analysisActive&&!InterlockedCompareExchange(&s_analysisStop,0,0)){
+        if(vib_analyze_step_internal(VIB_SECTORS_PER_BUFFER))break;
+        Sleep(0);
+    }
+    return 0;
+}
+bool VibAudio_AnalyzeStep(unsigned maxSectors)
+{
+    (void)maxSectors;
+    if(s_analysisWorker&&WaitForSingleObject(s_analysisWorker,0)==WAIT_OBJECT_0){
+        CloseHandle(s_analysisWorker);
+        s_analysisWorker=NULL;
+    }
+    return s_analysisComplete;
+}
+bool VibAudio_AnalysisComplete(){return VibAudio_AnalyzeStep(0);}
 bool VibAudio_AnalysisSucceeded(){return s_analysisComplete&&s_analysisSuccess;}
 float VibAudio_AnalysisProgress()
 {
@@ -485,7 +523,7 @@ float VibAudio_AnalysisProgress()
 bool VibAudio_AnalyzeTrack(unsigned index)
 {
     if(!VibAudio_BeginAnalysis(index))return false;
-    while(!VibAudio_AnalyzeStep(VIB_SECTORS_PER_BUFFER)){}
+    while(!VibAudio_AnalyzeStep(0))Sleep(1);
     return VibAudio_AnalysisSucceeded();
 }
 unsigned VibAudio_GetEventCount(){return s_chartCount;}
