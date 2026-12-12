@@ -104,7 +104,7 @@ void VibGame_Update(VibGame *g, const XINPUT_GAMEPAD *pad, float dt)
     g->animationClock += dt;
 
     if (pressed(g, XINPUT_GAMEPAD_BACK)) {
-        if (g->screen == VIB_SCREEN_PLAY) { g->paused = !g->paused; if(g->audioMode){if(g->paused)VibAudio_Pause();else VibAudio_Resume();} }
+        if (g->screen == VIB_SCREEN_PLAY) { g->paused = !g->paused; if(g->paused)VibAudio_Pause();else VibAudio_Resume(); }
         else if (g->screen == VIB_SCREEN_ANALYZING) { VibAudio_CancelAnalysis();g->screen=VIB_SCREEN_MENU; }
         else if (g->screen == VIB_SCREEN_TITLE) g->running = false;
         else g->screen = VIB_SCREEN_TITLE;
@@ -137,6 +137,7 @@ void VibGame_Update(VibGame *g, const XINPUT_GAMEPAD *pad, float dt)
             } else {
                 VibGame_ResetLevel(g);
                 g->speed=300.0f+(float)g->difficulty*35.0f;
+                VibAudio_PlayDemoMusic();
                 g->screen = VIB_SCREEN_PLAY;
             }
         }
@@ -149,6 +150,7 @@ void VibGame_Update(VibGame *g, const XINPUT_GAMEPAD *pad, float dt)
             if (g->tutorialPage >= 4) {
                 VibGame_ResetLevel(g);
                 g->speed=300.0f+(float)g->difficulty*35.0f;
+                VibAudio_PlayDemoMusic();
                 g->screen = VIB_SCREEN_PLAY;
             }
         }
@@ -252,7 +254,7 @@ void VibGame_Update(VibGame *g, const XINPUT_GAMEPAD *pad, float dt)
         if (!g->audioMode && g->screen == VIB_SCREEN_PLAY && g->distance > 18000.0f)
             g->screen = VIB_SCREEN_RESULTS;
         if (g->screen == VIB_SCREEN_RESULTS) {
-            if(g->audioMode)VibAudio_Stop();
+            if(g->audioMode)VibAudio_Stop();else VibAudio_StopDemoMusic();
             g->resultTimer = 0;
         }
         break;
