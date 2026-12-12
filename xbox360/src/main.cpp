@@ -315,6 +315,9 @@ static void render()
         text("SCORE",65,45,3,white);number(g_game.score,buf);text(buf,65,75,4,yellow);
         text("EVOLVE",1050,45,3,white);number(g_game.combo,buf);text(buf,1050,75,4,pink);
         text("CHAIN",1050,110,3,white);number(g_game.chain,buf);text(buf,1050,140,4,cyan);
+        text("STAGE",65,140,2,white);number(g_game.level/3+1,buf);text(buf,165,140,2,yellow);
+        text("MISSES",65,170,2,white);number(g_game.missesInStage,buf);text(buf,165,170,2,pink);
+        text("OF 3",195,170,2,white);
         {float pos=g_game.audioMode?VibAudio_GetPositionSeconds():VibAudio_GetDemoPositionSeconds();
          float duration=g_game.audioMode?VibAudio_GetDurationSeconds():8.0f;
          float fraction=duration>0.0f?pos/duration:0.0f;
@@ -323,6 +326,12 @@ static void render()
          quad(320,32,640,5,D3DCOLOR_XRGB(55,65,80));quad(320,32,640*fraction,5,cyan);}
         text("FORM",560,45,3,white);
         text(g_game.playerForm==0?"QUEEN":(g_game.playerForm==1?"RABBIT":(g_game.playerForm==2?"FROG":"WORM")),560,75,3,yellow);
+        if(g_game.speedCourse){
+            int speedProgress=g_game.speedPoints>0?(g_game.speedScored*100/g_game.speedPoints):0;
+            if(speedProgress>100)speedProgress=100;
+            text("SPEED COURSE",825,45,2,cyan);
+            number(speedProgress,buf);text(buf,825,75,3,yellow);text("PERCENT",885,75,2,white);
+        }
         if(g_game.audioMode){
             const VibCdTrack *track=VibAudio_GetTrack((unsigned)g_game.cdTrackIndex);
             text("DISC TRACK",555,112,2,cyan);
