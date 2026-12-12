@@ -46,7 +46,7 @@
       <AdditionalDependencies Condition="'$(Configuration)'=='Release'">xapilib.lib;d3d9.lib;xaudio2.lib;xboxkrnl.lib;xbdm_queue.lib;xbdm.lib;%(AdditionalDependencies)</AdditionalDependencies>
     </Link>
     <PreBuildEvent>
-      <Command>call "$(SolutionDir)xbox360\build-xbdm-queue-lib.cmd" "$(ProjectDir)" "$(IntDir)" && call "$(SolutionDir)xbox360\build-shaders.cmd" "$(XEDK)"</Command>
+      <Command>call "$(SolutionDir)xbox360\build-xbdm-queue-lib.cmd" "$(ProjectDir)" "$(IntDir)" &amp;&amp; call "$(SolutionDir)xbox360\build-shaders.cmd" "$(XEDK)"</Command>
       <Message>Compile and embed the Xbox 360 vector-renderer shaders</Message>
     </PreBuildEvent>
     <ImageXex>
