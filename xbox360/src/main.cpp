@@ -35,14 +35,16 @@ static void flushGeometry()
     g_device->DrawPrimitiveUP(D3DPT_TRIANGLELIST,g_vertexCount/3,g_vertices,sizeof(Vertex));
     g_vertexCount=0;
 }
-static void circle(float x,float y,float r,DWORD color)
+static void ellipse(float x,float y,float rx,float ry,DWORD color)
 {
     int i;
-    for(i=0;i<24;i++){
-        float a=(float)i*6.2831853f/24.0f, b=(float)(i+1)*6.2831853f/24.0f;
-        line(x+cosf(a)*r,y+sinf(a)*r,x+cosf(b)*r,y+sinf(b)*r,color);
+    for(i=0;i<28;i++){
+        float a=(float)i*6.2831853f/28.0f,b=(float)(i+1)*6.2831853f/28.0f;
+        line(x+cosf(a)*rx,y+sinf(a)*ry,x+cosf(b)*rx,y+sinf(b)*ry,color);
     }
 }
+static void circle(float x,float y,float r,DWORD color){ellipse(x,y,r,r,color);}
+static float ribbonY(float x){return 530.0f+sinf(x*0.010f+g_game.animationClock*1.7f)*7.0f;}
 static const unsigned char glyphs[36][7]={
 {14,17,19,21,25,17,14},{4,12,4,4,4,4,14},{14,17,1,2,4,8,31},{30,1,1,14,1,1,30},{2,6,10,18,31,2,2},
 {31,16,16,30,1,1,30},{6,8,16,30,17,17,14},{31,1,2,4,8,8,8},{14,17,17,14,17,17,14},{14,17,17,15,1,2,12},
@@ -94,23 +96,57 @@ static bool InitializeVideo()
 }
 static void draw_player()
 {
-    const DWORD white=D3DCOLOR_XRGB(245,245,235), black=D3DCOLOR_XRGB(15,16,22);
-    float y=490.0f+sinf(g_game.animationClock*10.0f)*4.0f;
-    if(g_game.playerForm==2)y+=14.0f;
-    if(g_game.playerForm==3)y+=34.0f;
-    line(248,y-22,230,y-44,white); line(248,y-22,264,y-50,white);
-    line(230,y-44,228,y-66,white); line(264,y-50,273,y-72,white);
-    circle(248,y-14,18,white); circle(254,y-17,2,black);
-    line(248,y+3,230,y+25,white); line(248,y+3,267,y+25,white);
-    line(248,y-1,225,y+9,white); line(248,y-1,270,y+9,white);
-    if(g_game.playerForm==1){line(228,y-64,214,y-83,white);line(270,y-69,286,y-87,white);}
-    if(g_game.playerForm==2){line(230,y+25,220,y+31,white);line(267,y+25,278,y+31,white);}
-    if(g_game.playerForm==3){line(232,y+18,263,y+18,white);line(263,y+18,278,y+22,white);}
+    const DWORD white=D3DCOLOR_XRGB(245,245,235), black=D3DCOLOR_XRGB(0,0,0);
+    const float phase=g_game.animationClock*11.0f;
+    const float stride=sinf(phase)*13.0f;
+    const float ground=ribbonY(248.0f);
+    float y=ground-40.0f+fabsf(sinf(phase))*2.5f;
+    if(g_game.playerForm==3){
+        line(224,y+18,235,y+9,white);line(235,y+9,247,y+16,white);
+        line(247,y+16,260,y+10,white);line(260,y+10,273,y+17,white);
+        circle(278,y+10,10,white);circle(282,y+7,1.8f,black);
+        return;
+    }
+    if(g_game.playerForm==2){
+        ellipse(250,y+10,23,17,white);
+        ellipse(249,y-12,17,15,white);
+        circle(238,y-24,6,white);circle(260,y-24,6,white);
+        circle(240,y-24,2,black);circle(262,y-24,2,black);
+        line(235,y+18,220,y+31,white);line(220,y+31,210,y+31,white);
+        line(264,y+18,280,y+31,white);line(280,y+31,290,y+31,white);
+        line(238,y+3,226,y+14,white);line(262,y+3,274,y+14,white);
+        return;
+    }
+    /* Vibri's rabbit form: a simple animated white-line character. */
+    ellipse(250,y+8,11,19,white);
+    circle(250,y-19,17,white);
+    line(240,y-30,230,y-58,white);line(230,y-58,232,y-77,white);
+    line(258,y-31,271,y-58,white);line(271,y-58,276,y-76,white);
+    line(242,y-31,238,y-52,white);line(258,y-31,266,y-52,white);
+    circle(256,y-22,2.0f,black);
+    line(250,y-13,254,y-10,white);
+    line(235,y-15,220,y-19,white);line(235,y-10,219,y-10,white);
+    line(265,y-15,280,y-19,white);line(265,y-10,281,y-10,white);
+    circle(274,y+9,5,white);
+    line(243,y-1,228,y+8+stride*.25f,white);
+    line(228,y+8+stride*.25f,219,y+19+stride*.25f,white);
+    line(257,y-1,271,y+8-stride*.25f,white);
+    line(271,y+8-stride*.25f,280,y+19-stride*.25f,white);
+    line(245,y+22,235+stride,y+34,white);
+    line(235+stride,y+34,224+stride,y+34,white);
+    line(255,y+22,265-stride,y+34,white);
+    line(265-stride,y+34,276-stride,y+34,white);
+    if(g_game.playerForm==1){
+        line(236,y-56,218,y-68,white);line(218,y-68,226,y-45,white);
+        line(264,y-56,282,y-68,white);line(282,y-68,274,y-45,white);
+        line(236,y-78,250,y-91,white);line(250,y-91,264,y-78,white);
+        line(238,y-86,262,y-86,white);
+    }
 }
 static void draw_obstacle(const VibObstacle *o)
 {
     const DWORD c=D3DCOLOR_XRGB(245,245,235);
-    const float x=o->x, base=530.0f, w=o->width;
+    const float x=o->x, base=ribbonY(o->x), w=o->width;
     if(o->type&VIB_OBS_BLOCK){
         line(x,base,x,base-76,c);line(x,base-76,x+w,base-76,c);line(x+w,base-76,x+w,base,c);
     }
@@ -162,7 +198,7 @@ static void render()
     } else if(g_game.screen==VIB_SCREEN_PLAY){
         text("SCORE",65,45,3,white);number(g_game.score,buf);text(buf,65,75,4,yellow);
         text("COMBO",1050,45,3,white);number(g_game.combo,buf);text(buf,1050,75,4,pink);
-        line(70,530,1210,530,cyan);
+        {int road;float px=70.0f,py=ribbonY(px);for(road=1;road<=64;road++){float nx=70.0f+road*17.8f,ny=ribbonY(nx);line(px,py,nx,ny,cyan);px=nx;py=ny;}}
         for(i=0;i<g_game.obstacleCount;i++)draw_obstacle(&g_game.obstacles[i]);
         draw_player();
         text("LB BLOCK  RB LOOP  X WAVE  DOWN PIT  BACK PAUSE",225,645,3,white);
