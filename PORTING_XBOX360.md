@@ -58,7 +58,7 @@ The project has not been built with the proprietary XDK in this environment and 
 
 ## Remaining port work before hardware debugging
 
-- Replace the approximate character drawing with the complete Vibri animation set and improve the original ribbon/obstacle geometry.
+- Replace the approximate character drawing with the original Vibri model and complete animation set; add the original ribbon/obstacle geometry. The model, animation, texture, title-screen, and `system3.fsl` files are not included in either source repository and must come from user-supplied game-disc data.
 - Recreate the original title/menu artwork and tutorial dialogue/art from authorized source material.
 - Add original built-in song courses and course data if legally supplied; they are not present in this public repository.
 - Improve the audio-to-obstacle analysis and difficulty mapping against reference gameplay; the current analyzer is an independent approximation.
