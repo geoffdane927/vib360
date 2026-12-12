@@ -84,4 +84,5 @@ The `xbox360-port` branch contains a native Microsoft Xbox 360 XDK implementatio
 
 - [Porting status](PORTING_XBOX360.md)
 - [Gameplay and controls](xbox360/GAMEPLAY.md)
+- [Original disc asset requirements for one-to-one parity](xbox360/ASSET_REQUIREMENTS.md)
 - [Visual Studio 2010 / XDK build and Neighborhood deployment](xbox360/BUILDING.md)
