@@ -207,14 +207,19 @@ static void enter_results(VibGame *g,bool recordScore)
     if(g->resultsRecorded)return;
     g->courseBonus=g->score*rankBonus[g->playerForm]/100;
     g->finalScore=g->score+g->courseBonus;
+    g->resultTimeSeconds=(int)(g->beatClock+0.5f);
     g->highScoreRank=-1;g->newHighScore=false;g->resultsRecorded=true;
     if(recordScore&&g->courseMode>=0&&g->courseMode<9){
-        for(i=0;i<3;i++)if(g->finalScore>g->highScores[g->courseMode][i]){
-            int j;for(j=2;j>i;j--)g->highScores[g->courseMode][j]=g->highScores[g->courseMode][j-1];
-            g->highScores[g->courseMode][i]=g->finalScore;
-            g->highScoreRank=i;g->newHighScore=true;break;
+        int metric=g->speedCourse?g->resultTimeSeconds:g->finalScore;
+        for(i=0;i<3;i++){
+            int old=g->highScores[g->courseMode][i];
+            bool better=g->speedCourse?(old==0||metric<old):(metric>old);
+            if(better){
+                int j;for(j=2;j>i;j--)g->highScores[g->courseMode][j]=g->highScores[g->courseMode][j-1];
+                g->highScores[g->courseMode][i]=metric;
+                g->highScoreRank=i;g->newHighScore=true;break;
+            }
         }
-        if(g->newHighScore)vib_save_scores(g);
     }
     g->screen=VIB_SCREEN_RESULTS;
 }
