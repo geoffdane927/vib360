@@ -68,6 +68,8 @@ void VibGame_Init(VibGame *g)
 {
     memset(g, 0, sizeof(*g));
     g->screen = VIB_SCREEN_TITLE;
+    g->level = 3;
+    g->playerForm = 1;
     g->running = true;
     g->beatPeriod = 0.5f;
 }
