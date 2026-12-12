@@ -24,6 +24,7 @@ void VibAudio_Stop();
 void VibAudio_Pause();
 void VibAudio_Resume();
 void VibAudio_Update();
+void VibAudio_PlayEffect(bool success, unsigned combo);
 bool VibAudio_IsPlaying();
 float VibAudio_GetPositionSeconds();
 float VibAudio_GetDurationSeconds();
