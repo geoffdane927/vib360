@@ -323,6 +323,17 @@ static void render()
          quad(320,32,640,5,D3DCOLOR_XRGB(55,65,80));quad(320,32,640*fraction,5,cyan);}
         text("FORM",560,45,3,white);
         text(g_game.playerForm==0?"QUEEN":(g_game.playerForm==1?"RABBIT":(g_game.playerForm==2?"FROG":"WORM")),560,75,3,yellow);
+        if(g_game.audioMode){
+            const VibCdTrack *track=VibAudio_GetTrack((unsigned)g_game.cdTrackIndex);
+            text("DISC TRACK",555,112,2,cyan);
+            number(track?(int)track->number:g_game.cdTrackIndex+1,buf);
+            text(buf,690,112,2,yellow);
+            number(g_game.trackQueueIndex+1,countbuf);
+            text("PLAYLIST",555,137,2,white);text(countbuf,690,137,2,yellow);
+            text("OF",720,137,2,white);number(g_game.trackQueueCount,countbuf);text(countbuf,750,137,2,yellow);
+        }else if(g_game.demoMusicMode){
+            text("DEMO MUSIC",555,112,2,cyan);
+        }
         {int road;float px=70.0f,py=ribbonY(px);for(road=1;road<=64;road++){float nx=70.0f+road*17.8f,ny=ribbonY(nx);line(px,py,nx,ny,cyan);px=nx;py=ny;}}
         for(i=0;i<g_game.obstacleCount;i++)draw_obstacle(&g_game.obstacles[i]);
         draw_player();
