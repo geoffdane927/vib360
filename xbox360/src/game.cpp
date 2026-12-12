@@ -319,7 +319,7 @@ void VibGame_Update(VibGame *g, const XINPUT_GAMEPAD *pad, float dt)
         }
         if(pressed(g,XINPUT_GAMEPAD_A)||pressed(g,XINPUT_GAMEPAD_START)){
             if(g->selectedCourse==VIB_COURSE_TUTORIAL){g->tutorialPage=0;g->screen=VIB_SCREEN_TUTORIAL;}
-            else start_course(g);
+            else {start_course(g);g->previousButtons=buttons;g->previousRoadButtons=roadDown;}
         }
         if(pressed(g,XINPUT_GAMEPAD_B))g->screen=VIB_SCREEN_TITLE;
         break;
