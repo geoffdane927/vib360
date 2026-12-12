@@ -269,7 +269,8 @@ static void render()
         if(g_game.tutorialPage==0){text("VIBRI RUNS ALONG THE RIBBON",250,240,4,cyan);text("READ THE SHAPE AND PRESS ITS BUTTON",210,315,3,white);}
         if(g_game.tutorialPage==1){text("UP DOWN - PIT    Y A - WAVE",285,240,4,yellow);text("PRESS THE MATCHING BUTTON NEAR THE SHAPE",180,315,3,white);}
         if(g_game.tutorialPage==2){text("LB LT - BLOCK    RB RT - LOOP",235,240,4,pink);text("TRIGGERS AND SHOULDERS ARE ALIASES",230,315,3,cyan);}
-        if(g_game.tutorialPage==3){text("COMBINED SHAPES NEED BOTH BUTTONS",205,240,4,yellow);text("MISSES CHANGE VIBRIS FORM",300,315,4,white);}
+        if(g_game.tutorialPage==3){text("COMBINED SHAPES NEED BOTH BUTTONS",205,240,4,yellow);text("PRESS BOTH ACTIONS IN THE TIMING WINDOW",185,315,3,white);}
+        if(g_game.tutorialPage==4){text("BUILD A CHAIN WITH CLEAN HITS",245,235,4,cyan);text("18 HITS REACH QUEEN FORM",285,300,4,yellow);text("MISSES BREAK YOUR CHAIN AND REVERSE EVOLUTION",130,350,3,pink);}
         draw_controller(640,465,g_game.tutorialPage);
         text("A NEXT     B PREVIOUS",405,625,4,white);
     } else if(g_game.screen==VIB_SCREEN_ANALYZING){
