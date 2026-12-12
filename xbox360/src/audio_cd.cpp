@@ -10,7 +10,7 @@ enum {
     VIB_MMC_READ_CD = 0xBE,
     VIB_SCSI_DATA_IN = 1,
     VIB_CD_SECTOR_BYTES = 2352,
-    VIB_SECTORS_PER_BUFFER = 8,
+    VIB_SECTORS_PER_BUFFER = 32,
     VIB_AUDIO_BUFFER_COUNT = 4,
     VIB_DMA_ALIGNMENT = 4096,
     VIB_AUDIO_BUFFER_BYTES = VIB_CD_SECTOR_BYTES * VIB_SECTORS_PER_BUFFER
@@ -76,6 +76,8 @@ static bool s_discPresent=false;
 static VibAudioEvent s_chart[4096];
 static unsigned s_chartCount=0;
 static unsigned s_chartTrack=0xFFFFFFFF;
+
+static DWORD WINAPI vib_audio_worker(LPVOID context);
 
 static bool vib_open_drive()
 {
@@ -310,8 +312,6 @@ bool VibAudio_PlayTrack(unsigned index)
     if(FAILED(s_voice->Start(0,0))){VibAudio_Stop();return false;}
     return true;
 }
-
-static DWORD WINAPI vib_audio_worker(LPVOID context);
 
 static void vib_audio_pump()
 {
