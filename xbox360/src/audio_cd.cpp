@@ -6,7 +6,8 @@
 
 enum {
     VIB_IOCTL_SCSI_PASS_THROUGH_DIRECT = 0x0004D014,
-    VIB_NT_DEVICE_IO_CONTROL_FILE = 0x0D9,
+    VIB_NT_DEVICE_IO_CONTROL_FILE = 196, /* xboxkrnl NtDeviceIoControlFile */
+    VIB_NT_WAIT_FOR_SINGLE_OBJECT_EX = 234,
     VIB_XAM_GET_MEDIA_INFO = 419,
     VIB_XAM_MEDIA_CD_AUDIO = 7,
     VIB_MMC_READ_TOC = 0x43,
@@ -42,6 +43,7 @@ typedef struct {
 typedef NTSTATUS (NTAPI *VibDeviceIoControl)(HANDLE,HANDLE,PVOID,PVOID,PIO_STATUS_BLOCK,
     ULONG,PVOID,ULONG,PVOID,ULONG);
 typedef ULONG (*VibGetMediaInfo)(PVOID,PVOID);
+typedef NTSTATUS (NTAPI *VibWaitForSingleObjectEx)(HANDLE,BOOLEAN,BOOLEAN,PLARGE_INTEGER);
 
 struct VibAudioBuffer {
     BYTE *data;
@@ -78,6 +80,7 @@ static bool s_effectStarted=false;
 static VibAudioBuffer s_buffers[VIB_AUDIO_BUFFER_COUNT];
 static HANDLE s_drive=NULL;
 static VibDeviceIoControl s_deviceIo=NULL;
+static VibWaitForSingleObjectEx s_waitForIo=NULL;
 static VibCdToc s_toc;
 static unsigned s_trackCount=0;
 static unsigned s_trackIndex=0;
@@ -144,7 +147,14 @@ static bool vib_scsi(const UCHAR *cdb,ULONG cdbLength,void *data,ULONG bytes)
     /* The drive handle is opened for synchronous I/O. Some XDK builds
        nevertheless return STATUS_PENDING; use the completed I/O status
        block rather than treating STATUS_PENDING as a successful command. */
-    if(status==STATUS_PENDING)status=io.Status;
+    if(status==STATUS_PENDING){
+        HANDLE module=NULL;void *waitAddress=NULL;
+        if(XexGetModuleHandle("xboxkrnl.exe",&module)==0&&module&&
+           XexGetProcedureAddress(module,VIB_NT_WAIT_FOR_SINGLE_OBJECT_EX,&waitAddress)==0&&waitAddress){
+            ((VibWaitForSingleObjectEx)waitAddress)(s_drive,FALSE,FALSE,NULL);
+            status=io.Status;
+        }
+    }
     return NT_SUCCESS(status)&&request.scsiStatus==0&&request.transferBytes==bytes;
 }
 
@@ -221,7 +231,7 @@ bool VibAudio_Initialize()
         s_buffers[i].free=1;
         if(!s_buffers[i].data)return false;
     }
-    s_deviceIo=NULL;
+    s_deviceIo=NULL;s_waitForIo=NULL;
     if(XexGetModuleHandle("xboxkrnl.exe",&module)==0&&module&&
        XexGetProcedureAddress(module,VIB_NT_DEVICE_IO_CONTROL_FILE,&address)==0&&address)
         s_deviceIo=(VibDeviceIoControl)address;
