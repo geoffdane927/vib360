@@ -4,6 +4,7 @@
 #include <xtl.h>
 
 enum VibScreen { VIB_SCREEN_TITLE, VIB_SCREEN_MENU, VIB_SCREEN_TUTORIAL, VIB_SCREEN_ANALYZING, VIB_SCREEN_PLAY, VIB_SCREEN_RESULTS };
+enum VibCourseMode { VIB_COURSE_BRONZE, VIB_COURSE_SILVER, VIB_COURSE_GOLD, VIB_COURSE_ONE_TRACK, VIB_COURSE_ALL_TRACKS, VIB_COURSE_SPEED_1, VIB_COURSE_SPEED_2, VIB_COURSE_SPEED_3, VIB_COURSE_IN_ORDER, VIB_COURSE_TUTORIAL, VIB_COURSE_COUNT };
 enum VibObstacleType { VIB_OBS_BLOCK=1, VIB_OBS_LOOP=2, VIB_OBS_WAVE=4, VIB_OBS_PIT=8 };
 
 struct VibObstacle {
@@ -31,6 +32,16 @@ struct VibGame {
     int pressBonus;
     DWORD pressRoads[2];
     int selectedTrack;
+    int selectedCourse;
+    int courseMode;
+    int trackQueue[100];
+    int trackQueueCount;
+    int trackQueueIndex;
+    bool courseAuto;
+    bool speedCourse;
+    float speedMin;
+    float speedMax;
+    int speedPoints;
     int difficulty;
     int cdTrackIndex;
     unsigned cdTrackCount;
