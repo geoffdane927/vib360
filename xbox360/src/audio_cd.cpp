@@ -133,7 +133,9 @@ static bool vib_open_drive()
     attributes.SecurityDescriptor=NULL;
     attributes.SecurityQualityOfService=NULL;
     ZeroMemory(&io,sizeof(io));
-    return NT_SUCCESS(NtCreateFile(&s_drive,GENERIC_READ|GENERIC_WRITE|SYNCHRONIZE,
+    /* CD-DA playback is read-only; requesting write access can cause
+       optical-drive handles to be rejected by the device stack. */
+    return NT_SUCCESS(NtCreateFile(&s_drive,GENERIC_READ|SYNCHRONIZE,
         &attributes,&io,NULL,0,FILE_SHARE_READ|FILE_SHARE_WRITE,FILE_OPEN,
         FILE_SYNCHRONOUS_IO_NONALERT));
 }
