@@ -24,7 +24,7 @@ Shoulders and triggers are aliases, as are the two directions on the D-pad and t
 - **All Tracks**: play every audio-CD track in shuffled order.
 - **Speed Course 1, 2, 3**: play the selected track while the ribbon accelerates toward progressively higher target speeds.
 - **In Order**: automatically clear every road while playing all audio-CD tracks in their original order.
-- **Tutorial**: four pages introducing the ribbon, road controls, combined shapes, and Vibri's forms.
+- **Tutorial**: five illustrated pages introducing the ribbon, all road controls, combined shapes, scoring, and Vibri's evolution.
 
 The game rescans the disc when starting a course. In the menu, use X to rescan manually; use left/right to choose a track in One Track and Speed Course modes.
  
@@ -38,6 +38,7 @@ The game rescans the disc when starting a course. In the menu, use X to rescan m
 - Vibri starts in Rabbit form. Eighteen consecutive successful hits evolve Rabbit/Frog/Worm upward toward Queen form. Queen form is lost immediately on a miss.
 - In Rabbit, Frog, and Worm forms, every three misses advance a stage; after the final Worm stage, another three misses end the run.
 - The controller vibrates on a miss. Hit and miss feedback sounds are synthesized by the Xbox backend.
+- The tutorial explains that 18 consecutive hits reach Queen form; misses break the chain and reverse evolution.
 - The results screen shows score, best chain, misses, and a rank based on Vibri's final form.
 
 ## Audio-driven courses
