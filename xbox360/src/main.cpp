@@ -315,6 +315,7 @@ void __cdecl main()
         }
         render();
     }
+    {XINPUT_VIBRATION vibration;ZeroMemory(&vibration,sizeof(vibration));XInputSetState(0,&vibration);}
     VibAudio_Shutdown();
     ShutdownVideo();
 }
