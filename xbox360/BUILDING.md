@@ -4,15 +4,16 @@
 
 Open `vib360_xbox360.sln` in Visual Studio 2010 with the full Microsoft Xbox 360 XDK installed. Select `Debug | Xbox 360` or `Release | Xbox 360`.
 
-The XDK project is separate from the original MIPS/PSY-Q decompilation Makefile. It compiles the native game loop, vector renderer, game rules, CD-DA backend, and TOC parser. The link settings include the XDK graphics, XAPI, and XAudio2 libraries.
+The XDK project is separate from the original MIPS/PSY-Q decompilation Makefile. It compiles the native game loop, vector renderer, game rules, CD-DA backend, and TOC parser. The link settings include XAPI, Direct3D 9, XAudio2, and Xbox kernel libraries.
 
 ## What the current native target contains
 
-- 720p vector-rendered title, menu, tutorial, analysis, gameplay, pause, and results screens.
+- 720p vector-rendered title, menu, controller tutorial, analysis, gameplay, pause, and results screens.
 - Block, loop, wave, pit, and combined obstacles with Xbox controller mappings.
 - Score/combo and Vibri form progression.
-- Demo course with generated music and music-CD course selection.\n- Synthesized hit/miss feedback tones.
-- CD track analysis, raw-sector streaming, and XAudio2 playback source code.
+- Bronze, Silver, and Gold difficulty.
+- Demo course with generated 120-BPM music and synthesized hit/miss feedback tones.
+- Music-CD track selection, analysis, raw-sector streaming, and XAudio2 playback source code.
 
 This is an in-progress native port/reimplementation. It is not yet a verified complete recreation of the original game. The original `MAIN_G` / `MAIN_K` code and original licensed song assets are not present in the public source.
 
