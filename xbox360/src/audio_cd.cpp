@@ -1,4 +1,5 @@
 #include "audio_cd.h"
+#include "kernel_compat.h"
 #include "custom_course.h"
 #include <xaudio2.h>
 #include <string.h>
@@ -149,8 +150,6 @@ static bool vib_open_drive()
     attributes.RootDirectory=NULL;
     attributes.ObjectName=&name;
     attributes.Attributes=0x40;
-    attributes.SecurityDescriptor=NULL;
-    attributes.SecurityQualityOfService=NULL;
     ZeroMemory(&io,sizeof(io));
     /* CD-DA playback is read-only; requesting write access can cause
        optical-drive handles to be rejected by the device stack. */
