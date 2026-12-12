@@ -25,7 +25,8 @@ static void line(float x1,float y1,float x2,float y2,DWORD color)
 {
     float dx=x2-x1,dy=y2-y1,len=sqrtf(dx*dx+dy*dy),nx,ny;
     if(len<0.001f)return;nx=-dy/len;ny=dx/len;
-    quad(x1+nx,y1+ny,x2-x1-2*nx,y2-y1-2*ny,color);
+    addVertex(x1+nx,y1+ny,color);addVertex(x2+nx,y2+ny,color);addVertex(x1-nx,y1-ny,color);
+    addVertex(x1-nx,y1-ny,color);addVertex(x2+nx,y2+ny,color);addVertex(x2-nx,y2-ny,color);
 }
 static void flushGeometry()
 {
