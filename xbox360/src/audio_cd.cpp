@@ -122,7 +122,7 @@ static unsigned s_analysisPendingCount=0;
 static unsigned s_analysisHistoryIndex=0;
 static int s_analysisShortLevel=0,s_analysisLongLevel=0;
 static int s_analysisSamplePosition=0,s_analysisWindowStart=0;
-static int s_analysisWindowSize=16538;
+static int s_analysisWindowSize=16537;
 static int s_analysisPeriodSamples=11025;
 static bool s_analysisBestValid=false,s_analysisCandidateValid=false,s_analysisCurrentValid=false;
 static int s_analysisBestTime=0,s_analysisBestLevel=0,s_analysisBestBackground=1;
