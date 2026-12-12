@@ -65,7 +65,7 @@ static unsigned vib_enum_to_mask(unsigned value)
         COURSE_BLOCK|COURSE_WAVE,COURSE_PIT|COURSE_LOOP,
         COURSE_PIT|COURSE_WAVE,COURSE_LOOP|COURSE_WAVE
     };
-    return value<10?masks[value]:COURSE_BLOCK;
+    return value<10?masks[value]:(unsigned)COURSE_BLOCK;
 }
 
 void VibCourse_Reset(unsigned seed,int totalSamples)
