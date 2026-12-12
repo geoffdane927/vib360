@@ -293,7 +293,6 @@ bool VibAudio_BeginAnalysis(unsigned index)
     if(!s_drive&&!vib_open_drive())return false;
     s_analysisBuffer=(BYTE *)MmAllocatePhysicalMemoryEx(0,VIB_AUDIO_BUFFER_BYTES,PAGE_READWRITE,0,0xFFFFFFFF,VIB_DMA_ALIGNMENT);
     if(!s_analysisBuffer)return false;
-    (void)index;
     s_analysisStart=track->start_lba;s_analysisLba=track->start_lba;s_analysisEnd=track->end_lba;
     s_analysisPrevious=0.0f;s_analysisLastEvent=-10.0f;
     s_chartCount=0;s_chartTrack=index;
