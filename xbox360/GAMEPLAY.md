@@ -19,10 +19,10 @@ Shoulders and triggers are aliases, as are the two directions on the D-pad and t
 
 ## Course modes
 
-- **Bronze, Silver, Gold**: the three original home-course tiers. They are player-controlled (not autoplay); the tiers progressively change the road chart and pace. This branch currently substitutes generated demo music when the original game-disc audio and course data are unavailable.
+- **Bronze, Silver, Gold**: the three original home-course tiers. They are player-controlled (not autoplay). The original uses the game's own two-track rounds and per-track course scripts; this branch currently substitutes generated demo music and a procedural chart when the original disc assets are unavailable.
 - **One Track**: play the selected audio-CD track.
-- **All Tracks**: play every audio-CD track in shuffled order.
-- **Speed Course 1, 2, 3**: play the selected track while the ribbon accelerates toward progressively higher target speeds.
+- **All Tracks**: play every audio-CD track in shuffled order, with player-controlled road inputs.
+- **Speed Course 1, 2, 3**: play the selected audio-CD track while the ribbon accelerates toward the course-specific target speed. The leaderboard is ranked by fastest completion time.
 - **In Order**: play every audio-CD track in original order with the game automatically hitting the charted roads.
 - **Tutorial**: five illustrated pages introducing the ribbon, all road controls, combined shapes, scoring, and Vibri's evolution.
 
@@ -60,3 +60,6 @@ If CD onset analysis produces no usable events (for example, a very quiet or hea
 The native game loop now follows the documented original scoring model: early-press results are 1/2/4 points depending on whether the press matches/repeats, misses a single road, or misses a combined road; early presses do not satisfy the obstacle itself. The original course table marks only **In Order** as autoplay. Bronze, Silver, Gold, One Track, All Tracks, and Speed Courses remain player-controlled.
 
 The reference used for these behavioral corrections is the public [revib decompilation](https://github.com/PawiX25/revib), especially its gameplay and score implementations. No code from that repository is copied into this branch; it has no declared license.
+
+
+Speed-course records use elapsed completion time, with lower times ranking higher. Other course records use the final score including the form bonus. High scores are held in memory for the current game session, not written to storage.
