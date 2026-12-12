@@ -13,6 +13,6 @@ if errorlevel 1 (
   echo ERROR: lib.exe was not found. Build from the Visual Studio 2010 Xbox 360 command environment.
   exit /b 3
 )
-lib.exe /nologo /def:"%PROJECT_DIR%xbdm_queue.def" /machine:X86 /out:"%INT_DIR%xbdm_queue.lib"
+lib.exe /nologo /def:"%PROJECT_DIR%xbdm_queue.def" /machine:POWERPC /out:"%INT_DIR%xbdm_queue.lib"
 if errorlevel 1 exit /b %errorlevel%
 exit /b 0
