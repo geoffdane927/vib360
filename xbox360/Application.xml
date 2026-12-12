@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<xex>
+  <format>
+    <compressed/>
+  </format>
+  <mediatypes>
+    <harddisk/>
+    <usbmass/>
+    <cd/>
+  </mediatypes>
+  <titleid id="0x56524236"/>
+</xex>
