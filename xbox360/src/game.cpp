@@ -512,7 +512,7 @@ void VibGame_Update(VibGame *g, const XINPUT_GAMEPAD *pad, float dt)
                     remove_obstacle(g,i);
         }
         if (!g->audioMode && g->screen == VIB_SCREEN_PLAY && g->distance > 18000.0f)
-            g->screen = VIB_SCREEN_RESULTS;
+            enter_results(g,true);
         if (g->screen == VIB_SCREEN_RESULTS) {
             if(g->audioMode)VibAudio_Stop();else if(g->demoMusicMode)VibAudio_StopDemoMusic();
             g->resultTimer = 0;
