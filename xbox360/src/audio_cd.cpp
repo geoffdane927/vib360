@@ -489,30 +489,6 @@ static void vib_flush_analysis_samples()
         s_analysisPendingCount=0;
     }
     vib_finish_analysis();
-    if(s_analysisCandidateValid){
-        if(s_analysisCurrentValid)vib_place_analysis_candidate();
-        s_analysisCurrentValid=1;
-        s_analysisCurrentTime=s_analysisCandidateTime;
-        s_analysisCurrentLevel=s_analysisCandidateLevel;
-        s_analysisCurrentBackground=s_analysisCandidateBackground;
-        s_analysisCurrentLow=s_analysisCandidateLow;
-        s_analysisCurrentHigh=s_analysisCandidateHigh;
-        s_analysisCandidateValid=0;
-    }
-    vib_place_analysis_candidate();
-}
-
-static void vib_reset_analysis_state()
-{
-    memset(s_analysisPending,0,sizeof(s_analysisPending));
-    memset(s_analysisHistory,0,sizeof(s_analysisHistory));
-    s_analysisPendingCount=0;s_analysisHistoryIndex=0;
-    s_analysisShortLevel=0;s_analysisLongLevel=0;
-    s_analysisSamplePosition=0;s_analysisWindowStart=0;
-    s_analysisBestValid=0;s_analysisBestTime=0;s_analysisBestLevel=0;s_analysisBestBackground=1;
-    s_analysisCandidateValid=0;s_analysisCandidateTime=0;s_analysisCandidateLevel=0;s_analysisCandidateBackground=1;
-    s_analysisCurrentValid=0;s_analysisCurrentTime=0;s_analysisCurrentLevel=0;s_analysisCurrentBackground=1;
-    s_analysisLastEventSample=-1000000;s_analysisLowFilter=0.0f;
 }
 
 void VibAudio_CancelAnalysis()
@@ -540,7 +516,7 @@ bool VibAudio_BeginAnalysis(unsigned index)
     if(!s_analysisBuffer)return false;
     s_analysisStart=track->start_lba;s_analysisLba=track->start_lba;s_analysisEnd=track->end_lba;
     s_analysisCourseSeed=(unsigned)(track->start_lba*1664525u+track->end_lba*1013904223u+index*747796405u);
-    VibCourse_Reset(s_analysisCourseSeed,(int)((track->end_lba-track->start_lba)*588));
+    VibCourse_Reset(s_analysisCourseSeed,(int)((track->end_lba-track->start_lba)*294));
     vib_reset_analysis_state();
     s_chartCount=0;s_chartTrack=index;
     s_analysisActive=true;s_analysisComplete=false;s_analysisSuccess=false;
