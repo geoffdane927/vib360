@@ -569,6 +569,14 @@ bool VibAudio_PlayTrack(unsigned index)
             Sleep(1);++waited;
         } while(waited<2000&&InterlockedCompareExchange(&s_playing,0,0));
     }
+    /* Do not report a successful start if the first sector reads failed or
+       the streaming worker exited before it could queue audio. */
+    if(!InterlockedCompareExchange(&s_playing,0,0)||
+       InterlockedCompareExchange(&s_audioError,0,0)||
+       InterlockedCompareExchange(&s_callbackError,0,0)){
+        VibAudio_Stop();
+        return false;
+    }
     if(FAILED(s_voice->Start(0,0))){VibAudio_Stop();return false;}
     return true;
 }
