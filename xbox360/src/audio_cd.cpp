@@ -9,8 +9,6 @@ enum {
     VIB_IOCTL_SCSI_PASS_THROUGH_DIRECT = 0x0004D014,
     VIB_NT_DEVICE_IO_CONTROL_FILE = 217, /* Xbox 360 xboxkrnl NtDeviceIoControlFile */
     VIB_NT_WAIT_FOR_SINGLE_OBJECT_EX = 253, /* Xbox 360 xboxkrnl NtWaitForSingleObjectEx */
-    VIB_XAM_GET_MEDIA_INFO = 419,
-    VIB_XAM_MEDIA_CD_AUDIO = 7,
     VIB_MMC_READ_TOC = 0x43,
     VIB_MMC_READ_CD = 0xBE,
     VIB_SCSI_DATA_IN = 1,
@@ -48,7 +46,6 @@ typedef char VibScsiSenseOffsetCheck[(offsetof(VibScsiRequest,sense)==44)?1:-1];
 
 typedef NTSTATUS (NTAPI *VibDeviceIoControl)(HANDLE,HANDLE,PVOID,PVOID,PIO_STATUS_BLOCK,
     ULONG,PVOID,ULONG,PVOID,ULONG);
-typedef ULONG (*VibGetMediaInfo)(PVOID,PVOID);
 typedef NTSTATUS (NTAPI *VibWaitForSingleObjectEx)(HANDLE,BOOLEAN,BOOLEAN,PLARGE_INTEGER);
 
 struct VibAudioBuffer {
@@ -268,17 +265,10 @@ fail:
 
 bool VibAudio_DiscPresent()
 {
-    HANDLE xam=NULL;void *mediaAddress=NULL;unsigned mediaType=0;
     if(s_drive){NtClose(s_drive);s_drive=NULL;}
     s_discPresent=false;s_trackCount=0;s_toc.count=0;
-    if(XexGetModuleHandle("xam.xex",&xam)==0&&xam&&XexGetProcedureAddress(xam,VIB_XAM_GET_MEDIA_INFO,&mediaAddress)==0&&mediaAddress){
-        ULONG mediaDetails[3]={0,0,0},titleDetails[5]={0,0,0,0,0};
-        if(((VibGetMediaInfo)mediaAddress)(mediaDetails,titleDetails)==0)
-            mediaType=((const BYTE *)mediaDetails)[3];
-    }
-    if(mediaType&&mediaType!=VIB_XAM_MEDIA_CD_AUDIO){
-        /* Do not reject here: a mixed-mode disc may be reported as data media but still contain audio tracks. */
-    }
+    /* The parsed MMC TOC is authoritative and also handles mixed-mode discs;
+       avoid depending on an unrelated XAM media-info export ordinal. */
     if(!vib_open_drive())return false;
     s_discPresent=vib_read_toc();
     if(!s_discPresent){NtClose(s_drive);s_drive=NULL;s_trackCount=0;s_toc.count=0;}
