@@ -252,33 +252,40 @@ const VibCdTrack *VibAudio_GetTrack(unsigned index)
 
 static void vib_analyze_sector(const SHORT *pcm,ULONG lba)
 {
-    double sum=0.0,edge=0.0;SHORT pl=0,pr=0;ULONG frame;
-    float energy,flux,brightness,time;
+    double sum=0.0,lowSum=0.0,highSum=0.0;
+    float lowL=0.0f,lowR=0.0f;
+    ULONG frame;
+    float energy,flux,lowBand,highBand,brightness,time;
     for(frame=0;frame<588;frame++){
         SHORT left=pcm[frame*2],right=pcm[frame*2+1];
+        float highL,highR;
         sum+=(double)left*left+(double)right*right;
-        if(frame)edge+=(double)abs((int)left-(int)pl)+(double)abs((int)right-(int)pr);
-        pl=left;pr=right;
+        lowL+=((float)left-lowL)*0.075f;
+        lowR+=((float)right-lowR)*0.075f;
+        highL=(float)left-lowL;highR=(float)right-lowR;
+        lowSum+=(double)lowL*lowL+(double)lowR*lowR;
+        highSum+=(double)highL*highL+(double)highR*highR;
     }
     energy=(float)sqrt(sum/(1176.0*1073741824.0));
+    lowBand=(float)sqrt(lowSum/(1176.0*1073741824.0));
+    highBand=(float)sqrt(highSum/(1176.0*1073741824.0));
+    brightness=highBand/(lowBand+highBand+0.0001f);
     flux=energy>s_analysisPrevious?energy-s_analysisPrevious:0.0f;
-    brightness=(float)(edge/(1174.0*65536.0));
     time=(float)(lba-s_analysisStart)/75.0f;
     if(flux>0.012f&&energy>0.018f&&time-s_analysisLastEvent>0.30f&&s_chartCount<4096){
         int type;
-        if(energy>0.55f)type=1;
-        else if(brightness>0.22f)type=4;
-        else if(energy<0.10f)type=8;
-        else type=2;
-        if(energy>0.72f&&brightness>0.18f)type|=4;
-        if(flux>0.10f&&energy>0.42f)type|=8;
+        if(energy<0.10f)type=VIB_OBS_PIT;
+        else if(lowBand>highBand*1.25f)type=VIB_OBS_BLOCK;
+        else if(highBand>lowBand*1.15f)type=VIB_OBS_WAVE;
+        else type=VIB_OBS_LOOP;
+        if(flux>0.10f&&energy>0.42f&&brightness>0.34f)type|=VIB_OBS_PIT;
+        if(energy>0.70f&&brightness>0.20f&&lowBand>0.20f)type|=VIB_OBS_LOOP;
         s_chart[s_chartCount].timeSeconds=time;
         s_chart[s_chartCount].obstacleType=type;
         ++s_chartCount;s_analysisLastEvent=time;
     }
     s_analysisPrevious=energy;
 }
-
 void VibAudio_CancelAnalysis()
 {
     if(s_analysisBuffer){MmFreePhysicalMemory(0,s_analysisBuffer);s_analysisBuffer=NULL;}
