@@ -624,6 +624,17 @@ static void vib_audio_pump()
             InterlockedExchange(&s_playing,0);
             return;
         }
+        /* READ CD returns standard little-endian CD-DA PCM. XAudio2's
+           Xbox 360 PCM buffers use the console's big-endian sample order. */
+        {
+            ULONG sample;
+            ULONG bytes=sectors*VIB_CD_SECTOR_BYTES;
+            for(sample=0;sample<bytes;sample+=2){
+                BYTE low=b->data[sample];
+                b->data[sample]=b->data[sample+1];
+                b->data[sample+1]=low;
+            }
+        }
         b->firstLba=s_nextLba;
         b->bytes=sectors*VIB_CD_SECTOR_BYTES;
         ZeroMemory(&audio,sizeof(audio));
