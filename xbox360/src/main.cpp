@@ -244,8 +244,8 @@ static void render()
             text("LEFT RIGHT CHANGE",450,625,3,white);
         }
         if(g_game.selectedTrack==2){
-            if(g_game.cdTrackCount){text("LEFT RIGHT CHOOSE TRACK",390,585,3,cyan);number(g_game.cdTrackIndex+1,buf);number((int)g_game.cdTrackCount,countbuf);text("TRACK",535,625,3,white);text(buf,640,625,3,yellow);text("OF",690,625,3,white);text(countbuf,725,625,3,yellow);text("Y DIFFICULTY",800,625,3,pink);text(g_game.difficulty==0?"BRONZE":(g_game.difficulty==1?"SILVER":"GOLD"),1000,625,3,yellow);}
-            else text(g_game.audioError==1?"NO AUDIO CD DETECTED":"INSERT AUDIO CD THEN PRESS A",380,585,3,pink);
+            if(g_game.cdTrackCount){text("LEFT RIGHT TRACK  -  X RESCAN",390,585,3,cyan);number(g_game.cdTrackIndex+1,buf);number((int)g_game.cdTrackCount,countbuf);text("TRACK",535,625,3,white);text(buf,640,625,3,yellow);text("OF",690,625,3,white);text(countbuf,725,625,3,yellow);text("Y DIFFICULTY",800,625,3,pink);text(g_game.difficulty==0?"BRONZE":(g_game.difficulty==1?"SILVER":"GOLD"),1000,625,3,yellow);}
+            else text(g_game.audioError==1?"NO AUDIO CD - X RESCAN":"INSERT AUDIO CD THEN PRESS A",380,585,3,pink);
             if(g_game.audioError==2)text("CD READ FAILED",500,655,3,pink);
         }
         text("B BACK",550,675,3,pink);
