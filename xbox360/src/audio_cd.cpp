@@ -125,7 +125,7 @@ static bool s_analysisCandidateValid=false,s_analysisActiveCueValid=false;
 static int s_analysisCandidateTime=0,s_analysisCandidateLevel=0,s_analysisCandidateBackground=1;
 static int s_analysisCandidatePeriod=11025,s_analysisCandidateSelectPeriod=11025;
 static int s_analysisActiveTime=0,s_analysisActiveLevel=0,s_analysisActiveBackground=1;
-static int s_analysisActivePeriod=11025,s_analysisActiveSelectPeriod=11025;
+static int s_analysisActivePeriod=11025;
 static int s_analysisLastEventSample=-1000000;
 static unsigned s_analysisCourseSeed=0;
 
@@ -352,14 +352,12 @@ static void vib_end_analysis_window(int windowEnd)
                 s_analysisActiveLevel=s_analysisCandidateLevel;
                 s_analysisActiveBackground=s_analysisCandidateBackground;
                 s_analysisActivePeriod=s_analysisCandidatePeriod;
-                s_analysisActiveSelectPeriod=s_analysisCandidateSelectPeriod;
             }else if(vib_level_above(s_analysisCandidateLevel,s_analysisCandidateBackground,
                                     (3*s_analysisActiveLevel)/2,s_analysisActiveBackground)){
                 s_analysisActiveTime=s_analysisCandidateTime;
                 s_analysisActiveLevel=s_analysisCandidateLevel;
                 s_analysisActiveBackground=s_analysisCandidateBackground;
                 s_analysisActivePeriod=s_analysisCandidatePeriod;
-                s_analysisActiveSelectPeriod=s_analysisCandidateSelectPeriod;
             }
         }else{
             s_analysisActiveCueValid=true;
@@ -367,7 +365,6 @@ static void vib_end_analysis_window(int windowEnd)
             s_analysisActiveLevel=s_analysisCandidateLevel;
             s_analysisActiveBackground=s_analysisCandidateBackground;
             s_analysisActivePeriod=s_analysisCandidatePeriod;
-            s_analysisActiveSelectPeriod=s_analysisCandidateSelectPeriod;
         }
         s_analysisCandidateValid=false;
     }
@@ -395,22 +392,16 @@ static void vib_process_analysis_block(const SHORT *samples)
         int end;
         int best=-1,bestShort=0,bestLong=1;
         VibCourseProfile profile;
-        if(s_analysisWindow==0 || now-s_analysisWindowStart>=s_analysisWindow){
-            if(s_analysisWindow!=0)s_analysisWindowStart+=s_analysisWindow;
-            vib_end_analysis_window(s_analysisWindowStart);
-            VibCourse_GetProfile(s_analysisWindowStart,&profile);
+        if(now-s_analysisWindowStart>=s_analysisWindow){
+            s_analysisWindowStart+=s_analysisWindow;
+            VibCourse_GetProfile(now,&profile);
             if(s_analysisCandidateValid)s_analysisWindow=s_analysisCandidateSelectPeriod;
-            else if(s_analysisActiveCueValid)s_analysisWindow=s_analysisActiveSelectPeriod;
             else s_analysisWindow=profile.selectPeriodSamples;
             if(s_analysisWindow<2205)s_analysisWindow=2205;
+            vib_end_analysis_window(s_analysisWindowStart);
             while(now-s_analysisWindowStart>=s_analysisWindow){
                 s_analysisWindowStart+=s_analysisWindow;
                 vib_end_analysis_window(s_analysisWindowStart);
-                VibCourse_GetProfile(s_analysisWindowStart,&profile);
-                if(s_analysisCandidateValid)s_analysisWindow=s_analysisCandidateSelectPeriod;
-                else if(s_analysisActiveCueValid)s_analysisWindow=s_analysisActiveSelectPeriod;
-                else s_analysisWindow=profile.selectPeriodSamples;
-                if(s_analysisWindow<2205)s_analysisWindow=2205;
             }
         }
         end=s_analysisWindowStart+s_analysisWindow-s_analysisSamplePosition;
@@ -480,7 +471,7 @@ static void vib_reset_analysis_state()
     s_analysisCandidateTime=0;s_analysisCandidateLevel=0;s_analysisCandidateBackground=1;
     s_analysisCandidatePeriod=11025;s_analysisCandidateSelectPeriod=11025;
     s_analysisActiveTime=0;s_analysisActiveLevel=0;s_analysisActiveBackground=1;
-    s_analysisActivePeriod=11025;s_analysisActiveSelectPeriod=11025;
+    s_analysisActivePeriod=11025;
     s_analysisLastEventSample=-1000000;
 }
 static void vib_flush_analysis_samples()
