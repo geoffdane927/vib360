@@ -37,6 +37,8 @@ struct VibGame {
     int playerForm;
     int actionTimer;
     int stumbleTimer;
+    int rumbleTimer;
+    WORD rumbleStrength;
     int resultTimer;
     float speed;
     float distance;
