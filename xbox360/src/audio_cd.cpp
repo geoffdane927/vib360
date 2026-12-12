@@ -53,6 +53,9 @@ static IXAudio2 *s_engine=NULL;
 static IXAudio2MasteringVoice *s_master=NULL;
 static IXAudio2SourceVoice *s_voice=NULL;
 static IXAudio2SourceVoice *s_effectVoice=NULL;
+static IXAudio2SourceVoice *s_demoVoice=NULL;
+static BYTE *s_demoData=NULL;
+static volatile LONG s_demoPlaying=0,s_demoPaused=0;
 static VibAudioCallback s_callback;
 static VibAudioBuffer s_effectSlot;
 static SHORT s_effectPcm[4410*2];
@@ -431,10 +434,56 @@ void VibAudio_Stop()
     InterlockedExchange(&s_playing,0);InterlockedExchange(&s_paused,0);
     vib_flush_voice();
 }
-void VibAudio_Pause(){if(s_voice&&s_playing&&!s_paused){s_voice->Stop(0,0);InterlockedExchange(&s_paused,1);}}
-void VibAudio_Resume(){if(s_voice&&s_playing&&s_paused){s_voice->Start(0,0);InterlockedExchange(&s_paused,0);}}
+void VibAudio_Pause(){
+    if(s_voice&&s_playing&&!s_paused){s_voice->Stop(0,0);InterlockedExchange(&s_paused,1);}
+    if(s_demoVoice&&s_demoPlaying&&!s_demoPaused){s_demoVoice->Stop(0,0);InterlockedExchange(&s_demoPaused,1);}
+}
+void VibAudio_Resume(){
+    if(s_voice&&s_playing&&s_paused){s_voice->Start(0,0);InterlockedExchange(&s_paused,0);}
+    if(s_demoVoice&&s_demoPlaying&&s_demoPaused){s_demoVoice->Start(0,0);InterlockedExchange(&s_demoPaused,0);}
+}
 
 bool VibAudio_IsPlaying(){return s_playing;}
+void VibAudio_StopDemoMusic()
+{
+    InterlockedExchange(&s_demoPlaying,0);InterlockedExchange(&s_demoPaused,0);
+    if(s_demoVoice){s_demoVoice->Stop(0,0);s_demoVoice->FlushSourceBuffers();s_demoVoice->DestroyVoice();s_demoVoice=NULL;}
+    if(s_demoData){MmFreePhysicalMemory(0,s_demoData);s_demoData=NULL;}
+}
+bool VibAudio_PlayDemoMusic()
+{
+    enum { DEMO_SECONDS=8, DEMO_FRAMES=44100*DEMO_SECONDS, DEMO_BYTES=DEMO_FRAMES*4 };
+    WAVEFORMATEX format;XAUDIO2_BUFFER buffer;ULONG frame;unsigned noise=0x13579BDF;
+    static const float notes[16]={440.0f,523.25f,587.33f,659.25f,523.25f,440.0f,392.0f,349.23f,440.0f,523.25f,659.25f,587.33f,523.25f,392.0f,349.23f,392.0f};
+    if(!s_initialized)return false;
+    VibAudio_StopDemoMusic();
+    s_demoData=(BYTE *)MmAllocatePhysicalMemoryEx(0,DEMO_BYTES,PAGE_READWRITE,0,0xFFFFFFFF,4096);
+    if(!s_demoData)return false;
+    {
+        SHORT *pcm=(SHORT *)s_demoData;
+        for(frame=0;frame<DEMO_FRAMES;frame++){
+            ULONG beat=frame/22050,within=frame%22050;
+            float t=(float)frame/44100.0f,env=(float)(22050-within)/22050.0f;
+            float sample=0.0f,melody=0.0f;
+            float bass=55.0f+(float)(beat%4)*7.0f;
+            if(within<5000&&beat%4==0)sample+=sinf(6.2831853f*bass*t)*env*0.52f;
+            if(within<3600&&beat%4==2){noise^=noise<<13;noise^=noise>>17;noise^=noise<<5;sample+=((float)(noise&65535)/32768.0f-1.0f)*env*0.22f;}
+            if(within<900&&((frame/5512)%2)==0){noise^=noise<<13;noise^=noise>>17;noise^=noise<<5;sample+=((float)(noise&65535)/32768.0f-1.0f)*0.08f;}
+            melody=sinf(6.2831853f*notes[beat&15]*t)*env*0.20f;
+            sample+=melody;
+            if(sample>0.90f)sample=0.90f;if(sample< -0.90f)sample=-0.90f;
+            pcm[frame*2]=(SHORT)(sample*32767.0f);pcm[frame*2+1]=pcm[frame*2];
+        }
+    }
+    ZeroMemory(&format,sizeof(format));format.wFormatTag=WAVE_FORMAT_PCM;format.nChannels=2;
+    format.nSamplesPerSec=44100;format.nAvgBytesPerSec=176400;format.nBlockAlign=4;format.wBitsPerSample=16;
+    if(FAILED(s_engine->CreateSourceVoice(&s_demoVoice,&format,0,XAUDIO2_DEFAULT_FREQ_RATIO,&s_callback,NULL,NULL))){VibAudio_StopDemoMusic();return false;}
+    ZeroMemory(&buffer,sizeof(buffer));buffer.AudioBytes=DEMO_BYTES;buffer.pAudioData=s_demoData;
+    buffer.LoopBegin=0;buffer.LoopLength=DEMO_FRAMES;buffer.LoopCount=XAUDIO2_LOOP_INFINITE;
+    if(FAILED(s_demoVoice->SubmitSourceBuffer(&buffer))){VibAudio_StopDemoMusic();return false;}
+    if(FAILED(s_demoVoice->Start(0,0))){VibAudio_StopDemoMusic();return false;}
+    s_demoPlaying=1;s_demoPaused=0;return true;
+}
 float VibAudio_GetPositionSeconds()
 {
     XAUDIO2_VOICE_STATE state;
@@ -453,6 +502,7 @@ void VibAudio_Shutdown()
     unsigned i;
     VibAudio_CancelAnalysis();
     VibAudio_Stop();
+    VibAudio_StopDemoMusic();
     if(s_drive){NtClose(s_drive);s_drive=NULL;}
     if(s_effectVoice){s_effectVoice->Stop(0,0);s_effectVoice->FlushSourceBuffers();s_effectVoice->DestroyVoice();s_effectVoice=NULL;s_effectStarted=false;}
     if(s_master){s_master->DestroyVoice();s_master=NULL;}
