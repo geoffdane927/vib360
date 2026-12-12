@@ -19,6 +19,7 @@ static void spawn(VibGame *g, int type)
     o->passed = 0;
     o->pressed = 0;
     o->hitWindow = g->speed * 0.20f;
+    o->eventTimeSeconds = -1.0f;
     o->width = (type & (type - 1)) ? 104.0f : 70.0f;
     o->height = 78.0f;
 }
@@ -398,6 +399,7 @@ void VibGame_Update(VibGame *g, const XINPUT_GAMEPAD *pad, float dt)
                     if(g->obstacleCount<32){
                         spawn(g,type);
                         g->obstacles[g->obstacleCount-1].x=VIB_PLAYER_X+g->speed*remaining;
+                        g->obstacles[g->obstacleCount-1].eventTimeSeconds=event->timeSeconds;
                     }
                 }
                 ++g->nextAudioEvent;
@@ -428,6 +430,7 @@ void VibGame_Update(VibGame *g, const XINPUT_GAMEPAD *pad, float dt)
                 if(type>0 && g->obstacleCount<32){
                     spawn(g,type);
                     g->obstacles[g->obstacleCount-1].x=VIB_PLAYER_X+g->speed*((float)ordinal*g->beatPeriod-demoPosition);
+                    g->obstacles[g->obstacleCount-1].eventTimeSeconds=(float)ordinal*g->beatPeriod;
                 }
                 ++g->nextAudioEvent;
             }
@@ -454,7 +457,10 @@ void VibGame_Update(VibGame *g, const XINPUT_GAMEPAD *pad, float dt)
             VibObstacle *current=NULL,*pending=NULL;
             for(i=0;i<g->obstacleCount;i++){
                 VibObstacle *o=&g->obstacles[i];
-                o->x-=g->speed*dt;
+                if(o->eventTimeSeconds>=0.0f&&(g->audioMode||g->demoMusicMode))
+                    o->x=VIB_PLAYER_X+g->speed*(o->eventTimeSeconds-g->beatClock);
+                else
+                    o->x-=g->speed*dt;
                 o->hitWindow=g->speed*0.20f;
                 if(o->passed)continue;
                 if(o->x<VIB_PLAYER_X-o->hitWindow){
