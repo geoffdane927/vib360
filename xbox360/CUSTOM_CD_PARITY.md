@@ -27,7 +27,7 @@ table, pattern-segment table, event-segment table and track-index table. It
 contains six built-in music tracks plus a seventh, very large custom-CD track.
 The custom-CD table is ordered by difficulty; the game chooses random start
 positions for tracks. This is why simply mapping bass/treble energy directly
-to Block/Pit/Loop/Wave, as the current Xbox fallback does, cannot reproduce
+to Block/Pit/Loop/Wave, as the previous Xbox heuristic did, cannot reproduce
 the PS1 output.
 
 References:
@@ -99,7 +99,7 @@ profile progression and deterministic obstacle selection can be checked with
 the desktop Visual C++ compiler from the `xbox360` directory:
 
 ```bat
-cl /nologo /EHsc /I src tools\\test_custom_course.cpp src\\custom_course.cpp
+cl /nologo /EHsc /I src tools\test_custom_course.cpp src\custom_course.cpp
 test_custom_course.exe
 ```
 
