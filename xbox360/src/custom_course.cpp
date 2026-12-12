@@ -10,6 +10,7 @@ enum {
 struct VibEstimatedSegment {
     int periodMs;
     int selectMs;
+    int speedPercent;
     unsigned patternType;
     unsigned patternIndex;
 };
@@ -18,9 +19,9 @@ struct VibEstimatedSegment {
    a long sequence of these control/pattern segments; these twelve tiers
    approximate its gradual density increase and alternating pattern styles. */
 static const VibEstimatedSegment s_segments[12]={
-    {720,620,1,0}, {680,590,2,0}, {640,560,1,1}, {600,530,2,1},
-    {560,500,1,2}, {520,470,2,2}, {490,440,2,3}, {460,410,1,3},
-    {430,380,2,4}, {400,350,1,4}, {370,320,2,5}, {340,300,1,5}
+    {720,620,90,1,0}, {680,590,93,2,0}, {640,560,96,1,1}, {600,530,99,2,1},
+    {560,500,102,1,2}, {520,470,105,2,2}, {490,440,108,2,3}, {460,410,111,1,3},
+    {430,380,114,2,4}, {400,350,117,1,4}, {370,320,121,2,5}, {340,300,125,1,5}
 };
 
 /* Fixed patterns use the exact FSL obstacle-enum ordering. */
@@ -99,6 +100,7 @@ void VibCourse_GetProfile(int sampleTime,VibCourseProfile *profile)
     profile->patternType=s_segments[tier].patternType;
     profile->patternIndex=s_segments[tier].patternIndex;
     profile->difficulty=tier;
+    profile->speedPercent=s_segments[tier].speedPercent;
 }
 
 int VibCourse_NextObstacle(int sampleTime)
