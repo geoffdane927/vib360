@@ -151,6 +151,9 @@ static void render()
         if(g_game.tutorialPage==2){text("X - WAVE     RB - LOOP",290,240,4,pink);text("LB - BLOCK",450,315,4,cyan);}
         if(g_game.tutorialPage==3){text("COMBINED SHAPES NEED BOTH BUTTONS",205,240,4,yellow);text("MISSES CHANGE VIBRIS FORM",300,315,4,white);}
         text("A NEXT     B PREVIOUS",405,560,4,white);
+    } else if(g_game.screen==VIB_SCREEN_ANALYZING){
+        char progress[24];int pct=(int)(VibAudio_AnalysisProgress()*100.0f);
+        text("ANALYZING AUDIO CD",370,225,7,white);number(pct,progress);text(progress,585,345,6,cyan);text("PERCENT COMPLETE",470,415,3,white);text("B CANCEL",555,560,4,pink);
     } else if(g_game.screen==VIB_SCREEN_PLAY){
         text("SCORE",65,45,3,white);number(g_game.score,buf);text(buf,65,75,4,yellow);
         text("COMBO",1050,45,3,white);number(g_game.combo,buf);text(buf,1050,75,4,pink);
