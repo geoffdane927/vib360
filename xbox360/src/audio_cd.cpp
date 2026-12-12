@@ -444,6 +444,8 @@ void VibAudio_Resume(){
 }
 
 bool VibAudio_IsPlaying(){return s_playing;}
+bool VibAudio_IsDemoPlaying(){return s_demoPlaying!=0;}
+float VibAudio_GetDemoPositionSeconds(){XAUDIO2_VOICE_STATE state;if(!s_demoVoice)return 0.0f;s_demoVoice->GetState(&state,0);return (float)state.SamplesPlayed/44100.0f;}
 void VibAudio_StopDemoMusic()
 {
     InterlockedExchange(&s_demoPlaying,0);InterlockedExchange(&s_demoPaused,0);
