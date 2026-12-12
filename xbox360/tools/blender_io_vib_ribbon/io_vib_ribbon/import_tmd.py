@@ -68,8 +68,8 @@ class TmdParser:
           raise TmdImportError(
             f'Unrecognized primitive mode {hex(mode)} at offset {hex(f.tell() - 1)}')
 
-      for primitive in edges + [index for face in faces for index in face]:
-        if any(index >= len(vertices) for index in primitive) if isinstance(primitive, tuple) else primitive >= len(vertices):
+      for primitive in edges + faces:
+        if any(index >= len(vertices) for index in primitive):
           raise TmdImportError(f'Primitive references a vertex outside object {i}')
 
       name = f'{self.basename}_m_{i}_{entry.primitive_top:#010x}'
