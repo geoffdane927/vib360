@@ -597,7 +597,7 @@ void VibGame_Update(VibGame *g, const XINPUT_GAMEPAD *pad, float dt)
             if(g->screen!=VIB_SCREEN_RESULTS&&g->courseAuto&&current&&current->x<=VIB_PLAYER_X){
                 current->pressed=(unsigned)current->type;
                 judge(g,current);
-            }else if(g->screen!=VIB_SCREEN_RESULTS&&!g->courseAuto&&g->actionTimer==0){
+            }else if(g->screen!=VIB_SCREEN_RESULTS&&!g->courseAuto){
                 if(current){
                     /* A chord may have been completed before the obstacle
                        entered the hit window. Judge that buffered chord first. */
