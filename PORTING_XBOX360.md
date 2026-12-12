@@ -4,7 +4,7 @@ This branch contains a native Xbox 360 game implementation under `xbox360/src/`.
 
 ## Source limitation
 
-The original repository is a PAL PlayStation decompilation. Its Makefile builds a little-endian MIPS R3000 executable through PSY-Q. The public source still contains many `INCLUDE_ASM` placeholders; `MAIN_K` (tutorial) and `MAIN_G` (menu/gameplay) are not decompiled. Original executable/data files are not in this repository.
+The `open-ribbon/open-ribbon` base repository is a PAL PlayStation decompilation with many `INCLUDE_ASM` placeholders; `MAIN_K` (tutorial) and `MAIN_G` (menu/gameplay) are not decompiled there. A separate public project, [PawiX25/revib](https://github.com/PawiX25/revib), now decompiles all four executables byte-identically and is used as a behavioral reference. Its repository has no declared license, so no source code has been copied. Neither source repository includes the user's licensed game-disc asset data.
 
 The Xbox target therefore has its own native game loop and platform services. A separate complete C++ decompilation, [PawiX25/revib](https://github.com/PawiX25/revib), has been used as a behavioral reference for the original controls, scoring, form progression, and course modes. That repository has no explicit license file, so its implementation code has not been copied into this branch. The Xbox implementation remains independently written and does not compile PlayStation SDK calls into the Xbox executable.
 
@@ -20,7 +20,7 @@ The Xbox project includes:
 - Approximately 0.2-second timing windows, early-press bonuses, single/double road scoring, a ten-hit chain bonus, Queen-form score doubling, 18-hit evolution, staged form degradation, and game-over after the final Worm stage.
 - Nine course modes: Bronze, Silver, Gold, One Track, All Tracks (shuffled), Speed Courses 1–3, and In Order (automatic play), plus the tutorial. Bronze/Silver/Gold are automatic showcase courses using their corresponding pairs of CD tracks when available, with generated demo music as a fallback.
 - Speed courses accelerate toward their course-specific target speeds; In Order plays the disc tracks sequentially with normal player input.
-- Controller vibration on misses and a persistent three-place high-score table per course, stored on HDD (`Hdd1:`) with USB (`Usb0:`) fallback.
+- Controller vibration on misses and a three-place high-score table per course retained for the running game session.
 - A deterministic demo course with an original generated 120-BPM music loop and synthesized hit/miss tones.
 - Audio-CD track selection and waveform-derived obstacle charts for the selected audio track.
 - Demo and CD playback clocks based on XAudio2 sample counts, with pause/resume.
@@ -31,7 +31,7 @@ The CD course analyzer reads the selected track before playback on a dedicated w
 
 The Xbox backend is implemented in `xbox360/src/audio_cd.cpp`:
 
-1. Query XAM media information and identify audio-CD media when the XAM query is available.
+1. Open the optical drive and use the MMC table of contents as the authoritative source for audio-track discovery.
 2. Open `\\Device\\CdRom0`.
 3. Issue MMC `READ TOC` (opcode `0x43`) through the Xbox kernel's `NtDeviceIoControlFile` export and `IOCTL_SCSI_PASS_THROUGH_DIRECT`.
 4. Parse the TOC and expose audio tracks only, excluding data tracks.
@@ -58,14 +58,14 @@ The project has not been built with the proprietary XDK in this environment and 
 
 ## Remaining port work before hardware debugging
 
-- Replace the approximate character drawing with the original Vibri model and complete animation set; add the original ribbon/obstacle geometry. The model, animation, texture, title-screen, and `system3.fsl` files are not included in either source repository and must come from user-supplied game-disc data.
+- Replace the approximate character drawing with the original Vibri models and complete animation set; add the original ribbon/obstacle geometry. The model and animation formats are documented and the full `revib` decompilation provides code-level reference, but the actual model, animation, font, course, and `system3.fsl` data must be extracted from a user-supplied copy of the original game disc.
 - Recreate the original title/menu artwork and tutorial dialogue/art from authorized source material.
 - Add original built-in song courses and course data if legally supplied; they are not present in this public repository.
 - Improve the audio-to-obstacle analysis and difficulty mapping against reference gameplay; the current analyzer is an independent approximation.
 - Add the original voice samples and full original sound-effect set; current hit/miss tones are generated.
 - Complete drive removal/reinsert recovery and exhaustive audio underrun handling.
 - Finish the native XDK build configuration before beginning the hardware-debugging phase.
-- Keep the three-place per-course high-score table in RAM only. This matches the original game's behavior; it intentionally does not save scores across power cycles.
+- The three-place per-course high-score table is retained in memory for the running game session, matching the original loader's in-session game record; it is not written to HDD/USB.
 
 The user's requested order is to complete the port first and debug afterward. This branch is being developed toward that goal; no hardware-debugging success is claimed.
 
