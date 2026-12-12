@@ -24,6 +24,7 @@ struct VibGame {
     int bestCombo;
     int misses;
     int selectedTrack;
+    int difficulty;
     int cdTrackIndex;
     unsigned cdTrackCount;
     bool cdReady;
