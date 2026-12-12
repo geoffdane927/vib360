@@ -1,6 +1,7 @@
 #include "audio_cd.h"
 #include <xaudio2.h>
 #include <string.h>
+#include <math.h>
 
 enum {
     VIB_IOCTL_SCSI_PASS_THROUGH_DIRECT = 0x0004D014,
@@ -31,6 +32,9 @@ struct VibAudioBuffer {
     volatile LONG free;
     ULONG bytes;
     ULONG firstLba;
+    float energy[VIB_SECTORS_PER_BUFFER];
+    float flux[VIB_SECTORS_PER_BUFFER];
+    float brightness[VIB_SECTORS_PER_BUFFER];
 };
 
 class VibAudioCallback : public IXAudio2VoiceCallback {
@@ -60,6 +64,9 @@ static unsigned s_trackCount=0;
 static unsigned s_trackIndex=0;
 static ULONG s_nextLba=0;
 static ULONG s_endLba=0;
+static ULONG s_trackStartLba=0;
+static float s_previousEnergy=0.0f;
+static bool s_paused=false;
 static ULONG s_totalSamples=0;
 static bool s_initialized=false;
 static bool s_playing=false;
@@ -221,7 +228,10 @@ bool VibAudio_PlayTrack(unsigned index)
         return false;
     s_trackIndex=index;
     s_nextLba=track->start_lba;
+    s_trackStartLba=track->start_lba;
     s_endLba=track->end_lba;
+    s_previousEnergy=0.0f;
+    s_paused=false;
     s_totalSamples=0;
     for(i=0;i<VIB_AUDIO_BUFFER_COUNT;i++)InterlockedExchange(&s_buffers[i].free,1);
     s_playing=true;
@@ -232,7 +242,7 @@ bool VibAudio_PlayTrack(unsigned index)
 void VibAudio_Update()
 {
     unsigned i;
-    if(!s_playing||!s_voice||!s_drive)return;
+    if(!s_playing||s_paused||!s_voice||!s_drive)return;
     for(i=0;i<VIB_AUDIO_BUFFER_COUNT&&s_nextLba<s_endLba;i++){
         VibAudioBuffer *b=&s_buffers[i];
         XAUDIO2_BUFFER audio;
@@ -247,6 +257,23 @@ void VibAudio_Update()
         }
         b->firstLba=s_nextLba;
         b->bytes=sectors*VIB_CD_SECTOR_BYTES;
+        {
+            ULONG sector;
+            for(sector=0;sector<sectors;sector++){
+                const SHORT *pcm=(const SHORT *)(b->data+sector*VIB_CD_SECTOR_BYTES);
+                double sum=0.0,edge=0.0;SHORT pl=0,pr=0;ULONG frame;
+                for(frame=0;frame<588;frame++){
+                    SHORT l=pcm[frame*2],r=pcm[frame*2+1];
+                    sum+=(double)l*l+(double)r*r;
+                    if(frame){edge+=(double)abs((int)l-(int)pl)+(double)abs((int)r-(int)pr);}
+                    pl=l;pr=r;
+                }
+                b->energy[sector]=(float)sqrt(sum/(1176.0*1073741824.0));
+                b->flux[sector]=b->energy[sector]>s_previousEnergy?b->energy[sector]-s_previousEnergy:0.0f;
+                b->brightness[sector]=(float)(edge/(1174.0*65536.0));
+                s_previousEnergy=b->energy[sector];
+            }
+        }
         ZeroMemory(&audio,sizeof(audio));
         audio.AudioBytes=b->bytes;
         audio.pAudioData=b->data;
@@ -267,11 +294,27 @@ void VibAudio_Update()
 
 void VibAudio_Stop()
 {
-    s_playing=false;
+    s_playing=false;s_paused=false;
     vib_flush_voice();
 }
+void VibAudio_Pause(){if(s_voice&&s_playing&&!s_paused){s_voice->Stop(0,0);s_paused=true;}}
+void VibAudio_Resume(){if(s_voice&&s_playing&&s_paused){s_voice->Start(0,0);s_paused=false;}}
 
 bool VibAudio_IsPlaying(){return s_playing;}
+bool VibAudio_GetFeatures(float *energy,float *flux,float *brightness)
+{
+    XAUDIO2_VOICE_STATE state;ULONG sectorLba;unsigned i;
+    if(!s_voice||!energy||!flux||!brightness)return false;
+    s_voice->GetState(&state,0);
+    sectorLba=s_trackStartLba+(ULONG)(state.SamplesPlayed/588);
+    for(i=0;i<VIB_AUDIO_BUFFER_COUNT;i++){
+        VibAudioBuffer *b=&s_buffers[i];ULONG count=b->bytes/VIB_CD_SECTOR_BYTES;
+        if(count&&sectorLba>=b->firstLba&&sectorLba<b->firstLba+count){
+            unsigned n=sectorLba-b->firstLba;*energy=b->energy[n];*flux=b->flux[n];*brightness=b->brightness[n];return true;
+        }
+    }
+    return false;
+}
 float VibAudio_GetPositionSeconds()
 {
     XAUDIO2_VOICE_STATE state;
