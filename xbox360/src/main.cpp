@@ -10,18 +10,29 @@ static VibGame g_game;
 
 struct Vertex { float x,y,z,rhw; DWORD color; };
 #define VIB_FVF (D3DFVF_XYZRHW | D3DFVF_DIFFUSE)
-
+static Vertex g_vertices[32768];
+static unsigned g_vertexCount=0;
+static void addVertex(float x,float y,DWORD color)
+{
+    if(g_vertexCount<32768){Vertex *v=&g_vertices[g_vertexCount++];v->x=x;v->y=y;v->z=0;v->rhw=1;v->color=color;}
+}
 static void quad(float x,float y,float w,float h,DWORD color)
 {
-    Vertex v[4]={{x,y,0,1,color},{x+w,y,0,1,color},{x,y+h,0,1,color},{x+w,y+h,0,1,color}};
-    g_device->SetFVF(VIB_FVF);
-    g_device->DrawPrimitiveUP(D3DPT_TRIANGLESTRIP,2,v,sizeof(Vertex));
+    addVertex(x,y,color);addVertex(x+w,y,color);addVertex(x,y+h,color);
+    addVertex(x,y+h,color);addVertex(x+w,y,color);addVertex(x+w,y+h,color);
 }
 static void line(float x1,float y1,float x2,float y2,DWORD color)
 {
-    Vertex v[2]={{x1,y1,0,1,color},{x2,y2,0,1,color}};
+    float dx=x2-x1,dy=y2-y1,len=sqrtf(dx*dx+dy*dy),nx,ny;
+    if(len<0.001f)return;nx=-dy/len;ny=dx/len;
+    quad(x1+nx,y1+ny,x2-x1-2*nx,y2-y1-2*ny,color);
+}
+static void flushGeometry()
+{
+    if(!g_vertexCount)return;
     g_device->SetFVF(VIB_FVF);
-    g_device->DrawPrimitiveUP(D3DPT_LINELIST,1,v,sizeof(Vertex));
+    g_device->DrawPrimitiveUP(D3DPT_TRIANGLELIST,g_vertexCount/3,g_vertices,sizeof(Vertex));
+    g_vertexCount=0;
 }
 static void circle(float x,float y,float r,DWORD color)
 {
@@ -117,6 +128,7 @@ static void render()
     const DWORD white=D3DCOLOR_XRGB(245,245,235), cyan=D3DCOLOR_XRGB(95,225,230);
     const DWORD pink=D3DCOLOR_XRGB(255,100,180), yellow=D3DCOLOR_XRGB(255,220,100);
     char buf[24]; int i;
+    g_vertexCount=0;
     g_device->Clear(0,NULL,D3DCLEAR_TARGET,D3DCOLOR_XRGB(0,0,0),1.0f,0);
     g_device->BeginScene();
     if(g_game.screen==VIB_SCREEN_TITLE){
@@ -152,6 +164,7 @@ static void render()
         text("BEST COMBO",465,455,4,pink);number(g_game.bestCombo,buf);text(buf,700,455,4,pink);
         text("A MENU   B TITLE",470,565,4,white);
     }
+    flushGeometry();
     g_device->EndScene();
     g_device->Present(NULL,NULL,NULL,NULL);
 }
