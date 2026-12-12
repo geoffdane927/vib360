@@ -39,11 +39,12 @@ References:
 ## What the Xbox branch currently does
 
 The Xbox implementation reads Red Book CD-DA sectors, converts stereo samples
-to mono, analyses the complete selected track, and builds a playable obstacle
-chart. It currently uses its own fixed selection interval and heuristic
-obstacle classification. It does not yet load the original SYSTEM3.FSL custom
-track, and its audio delay/playback pipeline is not yet a verified match for
-the PS1 eight-second delay.
+to mono at 22,050 samples/second, and processes 128-sample blocks. The onset
+state now follows the decompiled PS1 short/long rolling-energy and peak-picker
+structure. However, it still uses fallback cue periods and a heuristic
+obstacle classifier in place of the original FSL RoadSelector data. It does
+not load SYSTEM3.FSL, and its playback pipeline is not a verified eight-second
+look-ahead stream.
 
 The generated wireframe character assets are separate from the CD chart
 system. They are original prototypes based on public visual references, not
@@ -75,7 +76,9 @@ identical levels at this stage.
 
 - CD-DA reading/playback: implemented, not verified on the user's Xbox 360.
 - Playable custom-track chart: implemented as a fallback approximation.
-- Original signal-analysis algorithm: identified in the public decompilation;
-  Xbox implementation still needs to be brought into full parity.
+- Original 128-sample onset-analysis core: its rolling 32-block history and
+  peak/candidate state are now represented in the Xbox source. The Xbox build
+  currently uses fallback 0.75 s selection / 0.5 s cue periods, not the
+  SYSTEM3.FSL cue-specific values.
 - Original custom-CD FSL data and selectors: not present in this repository.
 - Exact PS1-identical custom-CD level generation: **not yet achieved**.
