@@ -195,7 +195,7 @@ static void draw_controller(float cx,float cy,int page)
     line(cx+115,cy+20,cx+150,cy+83,white);line(cx+150,cy+83,cx+105,cy+104,white);
     line(cx-115,cy-42,cx-75,cy-64,white);line(cx+115,cy-42,cx+75,cy-64,white);
     line(cx-95,cy-55,cx-55,cy-55,lb);line(cx+55,cy-55,cx+95,cy-55,rb);
-    text("LB/LT",cx-115,cy-72,2,lb);text("RB/RT",cx+68,cy-72,2,rb);
+    text("LB LT",cx-115,cy-72,2,lb);text("RB RT",cx+68,cy-72,2,rb);
     line(cx-112,cy-8,cx-112,cy+28,white);line(cx-130,cy+10,cx-94,cy+10,white);
     line(cx-112,cy-8,cx-112,cy+28,dpad);
     circle(cx-54,cy+20,16,white);circle(cx+10,cy+20,16,white);
@@ -203,7 +203,7 @@ static void draw_controller(float cx,float cy,int page)
     circle(cx+136,cy-5,12,white);circle(cx+111,cy+20,12,white);
     text("X",cx+108,cy-35,2,white);text("Y",cx+132,cy-10,2,face);
     text("A",cx+108,cy+15,2,face);text("B",cx+157,cy-10,2,white);
-    text("UP/DOWN",cx-160,cy+42,2,dpad);
+    text("UP DOWN",cx-160,cy+42,2,dpad);
 }
 static void draw_obstacle(const VibObstacle *o)
 {
@@ -255,14 +255,15 @@ static void render()
     } else if(g_game.screen==VIB_SCREEN_TUTORIAL){
         text("HOW TO PLAY",455,95,7,white);
         if(g_game.tutorialPage==0){text("VIBRI RUNS ALONG THE RIBBON",250,240,4,cyan);text("READ THE SHAPE AND PRESS ITS BUTTON",210,315,3,white);}
-        if(g_game.tutorialPage==1){text("UP/DOWN - PIT    Y/A - WAVE",285,240,4,yellow);text("PRESS THE MATCHING BUTTON NEAR THE SHAPE",180,315,3,white);}
-        if(g_game.tutorialPage==2){text("LB/LT - BLOCK    RB/RT - LOOP",235,240,4,pink);text("TRIGGERS AND SHOULDERS ARE ALIASES",230,315,3,cyan);}
+        if(g_game.tutorialPage==1){text("UP DOWN - PIT    Y A - WAVE",285,240,4,yellow);text("PRESS THE MATCHING BUTTON NEAR THE SHAPE",180,315,3,white);}
+        if(g_game.tutorialPage==2){text("LB LT - BLOCK    RB RT - LOOP",235,240,4,pink);text("TRIGGERS AND SHOULDERS ARE ALIASES",230,315,3,cyan);}
         if(g_game.tutorialPage==3){text("COMBINED SHAPES NEED BOTH BUTTONS",205,240,4,yellow);text("MISSES CHANGE VIBRIS FORM",300,315,4,white);}
         draw_controller(640,465,g_game.tutorialPage);
         text("A NEXT     B PREVIOUS",405,625,4,white);
     } else if(g_game.screen==VIB_SCREEN_ANALYZING){
         char progress[24];int pct=(int)(VibAudio_AnalysisProgress()*100.0f);
-        text("ANALYZING AUDIO CD",370,225,7,white);number(pct,progress);text(progress,585,345,6,cyan);text("PERCENT COMPLETE",470,415,3,white);text("B CANCEL",555,560,4,pink);
+        text("ANALYZING AUDIO CD",370,190,7,white);text("TRACK",525,275,3,cyan);number(g_game.cdTrackIndex+1,buf);text(buf,645,275,4,yellow);
+        text("READING MUSIC AND BUILDING COURSE",285,330,3,white);number(pct,progress);text(progress,585,400,6,cyan);text("PERCENT COMPLETE",470,455,3,white);text("B CANCEL",555,560,4,pink);
     } else if(g_game.screen==VIB_SCREEN_PLAY){
         text("SCORE",65,45,3,white);number(g_game.score,buf);text(buf,65,75,4,yellow);
         text("COMBO",1050,45,3,white);number(g_game.combo,buf);text(buf,1050,75,4,pink);
@@ -277,7 +278,7 @@ static void render()
         {int road;float px=70.0f,py=ribbonY(px);for(road=1;road<=64;road++){float nx=70.0f+road*17.8f,ny=ribbonY(nx);line(px,py,nx,ny,cyan);px=nx;py=ny;}}
         for(i=0;i<g_game.obstacleCount;i++)draw_obstacle(&g_game.obstacles[i]);
         draw_player();
-        text("LB/LT BLOCK  RB/RT LOOP  UP/DOWN PIT  Y/A WAVE",180,645,3,white);text("BACK PAUSE",540,680,2,pink);
+        text("LB LT BLOCK  RB RT LOOP  UP DOWN PIT  Y A WAVE",180,645,3,white);text("BACK PAUSE",540,680,2,pink);
         if(g_game.paused){text("PAUSED",540,300,8,yellow);text("BACK TO RESUME",475,385,3,white);}
     } else {
         text(g_game.audioError==3?"DISC READ ERROR":(g_game.gameOver?"GAME OVER":"RUN COMPLETE"),390,155,8,white);text("FINAL SCORE",460,295,4,cyan);
