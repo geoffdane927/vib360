@@ -101,6 +101,8 @@ static void draw_player()
     const float stride=sinf(phase)*13.0f;
     const float ground=ribbonY(248.0f);
     float y=ground-40.0f+fabsf(sinf(phase))*2.5f;
+    if(g_game.actionTimer>0)y-=sinf((float)g_game.actionTimer*0.17f)*10.0f;
+    if(g_game.stumbleTimer>0)y+=sinf((float)g_game.stumbleTimer*0.55f)*9.0f;
     if(g_game.playerForm==3){
         line(224,y+18,235,y+9,white);line(235,y+9,247,y+16,white);
         line(247,y+16,260,y+10,white);line(260,y+10,273,y+17,white);
@@ -118,6 +120,10 @@ static void draw_player()
         return;
     }
     /* Vibri's rabbit form: a simple animated white-line character. */
+    if(g_game.stumbleTimer>0){
+        line(230,y-18,214,y-36,white);line(214,y-36,229,y-30,white);
+        line(267,y-18,286,y-36,white);line(286,y-36,271,y-30,white);
+    }
     ellipse(250,y+8,11,19,white);
     circle(250,y-19,17,white);
     line(240,y-30,230,y-58,white);line(230,y-58,232,y-77,white);
