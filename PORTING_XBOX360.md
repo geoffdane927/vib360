@@ -1,90 +1,72 @@
-# Xbox 360 porting status
+# Xbox 360 port status
 
-This branch is a porting work area. It does **not** yet contain a playable Xbox 360 build.
+This branch now contains a native Xbox 360 game implementation under `xbox360/src/`. It is no longer just a D3D/controller smoke test. It is still an **in-progress port/reimplementation**, not a verified release: the public PS1 decompilation does not contain the original gameplay executable, tutorial executable, or all of the assets needed for a bit-faithful port.
 
-## What the current source actually contains
+## Source limitation
 
-The repository is a PAL PlayStation decompilation. The current Makefile targets a little-endian MIPS R3000 executable and links PSY-Q/PlayStation APIs. The checked-in C sources still contain many `INCLUDE_ASM` placeholders. In particular:
+The original repository is a PAL PlayStation decompilation. Its Makefile builds a little-endian MIPS R3000 executable through PSY-Q. The public source still contains many `INCLUDE_ASM` placeholders; `MAIN_K` (tutorial) and `MAIN_G` (menu/gameplay) are not decompiled. Original executable/data files are not in this repository.
 
-- `MAIN_T` is the only executable selected by the current Makefile.
-- The README marks `MAIN_K` (tutorial) and `MAIN_G` (menu/gameplay) as not decompiled.
-- Input, CD, audio, and video code still depend on PlayStation-specific routines.
-- The original executable/data files are not in this repository; the upstream build workflow obtains encrypted binaries from a separate private repository.
+The Xbox target therefore has its own native game loop and platform services. It preserves the recognizable Vib-Ribbon rules and presentation while the original game code/data remain unavailable. It does not compile PlayStation SDK calls into the Xbox executable.
 
-A native Xbox 360 port therefore needs a separate platform layer and the missing original game code/data. The existing PS1 build must remain intact so decompilation work can continue.
+## Native game implementation
 
-## Port architecture
+The Xbox project now includes:
 
-Keep the reverse-engineered game logic separate from platform services:
+- 720p Direct3D 9 vector rendering with a batched line/quad renderer and a small bitmap font.
+- Title, mode menu, four-page controller tutorial, analysis screen, gameplay, pause, and results screens.
+- Vibri-style auto-running line course with block, loop, wave, and pit obstacles.
+- Correct Xbox mappings: **LB = block, RB = loop, X = wave, D-pad Down = pit**. Combined obstacles require both inputs on the same frame.
+- Timing windows, score/combo, Queen Vibri bonus form, rabbit-to-frog-to-worm degradation, recovery, and game-over on a hit while in worm form.
+- A deterministic demo course when no CD track is selected.
+- Audio-CD track selection and waveform-derived obstacle charts for the selected audio track.
 
-| Subsystem | Xbox 360 implementation target |
-|---|---|
-| Controller | XDK controller input; translate to the game's logical actions |
-| Rendering | Xbox 360 Direct3D 9 / XDK graphics path; preserve the original vector/2D presentation |
-| Audio effects | XAudio2 voices and buffers |
-| Disc music | Read CD-DA sectors from the DVD drive and stream the PCM through an Xbox audio source voice |
-| Timing | Fixed-step game update driven by the CD playback clock during a music level |
-| Files | XContent/device storage for settings and any user-selected media |
+The CD course analyzer reads the selected track before playback and builds timed events from per-sector RMS level, positive energy change, and a simple high-frequency/brightness estimate. Events are placed ahead of Vibri so the obstacle reaches the player on the corresponding music time. This is a native approximation of the game's music-to-course behavior; it is not claimed to reproduce NanaOn-Sha's original proprietary analysis algorithm.
 
-Do not compile the PlayStation SDK calls into the Xbox target. Replace them behind narrow interfaces (input, graphics, sound, timing, and media) while retaining the original game rules.
+## Audio-CD backend
 
-## Disc-music implementation
+The Xbox backend is now implemented in `xbox360/src/audio_cd.cpp`:
 
-**The intended feature is real audio-CD playback from the console's optical drive.** The Xbox backend will not depend on analog CD audio output or ask the dashboard to play a separate song.
+1. Open `\\Device\\CdRom0`.
+2. Issue MMC `READ TOC` (opcode `0x43`) through the Xbox kernel's `NtDeviceIoControlFile` export and `IOCTL_SCSI_PASS_THROUGH_DIRECT`.
+3. Parse the TOC and expose audio tracks only, excluding data tracks.
+4. Pre-analyze the selected track in small per-frame steps so the menu can show progress rather than blocking for the entire scan.
+5. Stream raw CD-DA sectors using MMC `READ CD` (opcode `0xBE`) into four aligned buffers.
+6. Feed the buffers to an XAudio2 PCM source voice from a worker thread.
+7. Support track start, stop, pause, resume, and a playback clock based on XAudio2's played sample count.
 
-A recent public Xbox 360 homebrew project, [360DiscScan](https://github.com/belomaxorka/360DiscScan), demonstrates a low-level path on modded hardware: query XAM media information, open `\\Device\\CdRom0`, issue MMC `READ TOC` (`0x43`) through `IOCTL_SCSI_PASS_THROUGH_DIRECT`, then read raw CD-DA sectors with MMC `READ CD` (`0xBE`). Its source is useful evidence that track enumeration and raw CD-DA sector reads are possible on an Xbox 360 homebrew runtime.
+CD-DA is 44.1 kHz, stereo, signed 16-bit PCM. Each 2,352-byte sector contains **588 stereo sample frames**; 75 sectors are one second. The playback clock uses 44,100 sample frames per second.
 
-The new `xbox360/audio_cd/` directory starts an independent backend:
+The implementation follows the publicly available Xbox 360 optical-drive approach demonstrated by [360DiscScan](https://github.com/belomaxorka/360DiscScan), but this branch has its own implementation. The low-level drive commands, XAudio2 queue, and audio timing have **not yet been verified on the user's physical Xbox 360**. Disc removal and read failures stop playback; complete hot-removal recovery and exhaustive underrun behavior remain outstanding.
 
-- `audio_toc.c/.h` validates the READ TOC response, converts MSF addresses to LBAs, identifies audio versus data tracks, and records exclusive track end LBAs.
-- `tests/test_audio_toc.c` exercises a mixed-mode disc, track boundaries, invalid TOC headers, and malformed lead-out data.
-- `README.md` documents the streaming and timing design plus the still-unimplemented hardware layer.
+## Project and deployment
 
-CD-DA sectors contain 2,352 bytes each: 44.1 kHz, stereo, signed 16-bit PCM, or 1,176 stereo frames per sector. The next backend step is to read a few sectors ahead into DMA-aligned buffers and queue them to an Xbox audio source voice. The game clock must be derived from the playing audio buffer/sample offset and the 75-sector-per-second disc timeline, with queued-buffer latency accounted for. This clock—not an unrelated wall timer—must drive beat/obstacle timing.
+- `vib360_xbox360.sln`: Visual Studio 2010 solution.
+- `xbox360/VibRibbon360.vcxproj`: Microsoft Xbox 360 XDK project.
+- `xbox360/src/main.cpp`: native vector renderer and application loop.
+- `xbox360/src/game.cpp/.h`: gameplay state and rules.
+- `xbox360/src/audio_cd.cpp/.h`: CD-DA access, analysis, and XAudio2 streaming.
+- `xbox360/audio_cd/audio_toc.cpp/.h`: platform-independent TOC parser.
+- `xbox360/deploy-neighborhood.cmd`: post-build XEX copy using `xbcp`.
 
-### Disc-music completion gates
+The project has not been built with the proprietary XDK in this environment and has not been run on hardware. Do not treat the project file or source code as proof of a successful XEX build. See [xbox360/BUILDING.md](xbox360/BUILDING.md).
 
-1. Detect an inserted audio CD and retrieve its TOC.
-2. List only audio tracks; safely skip data tracks on mixed-mode discs.
-3. Stream raw CD-DA sectors from the DVD drive into the Xbox audio mixer.
-4. Implement track selection, start/stop, pause/resume, and seek.
-5. Derive a monotonic music position from the actual stream, including queued audio latency.
-6. Handle drive errors, disc removal, end-of-track, and underruns.
-7. Verify all of the above with physical audio CDs on a real Xbox 360.
+## Remaining port work before hardware debugging
 
-The TOC parser is host-tested, but the SCSI pass-through, DMA allocation, XAM hot-removal detection, XAudio2 streaming, resampling, and hardware playback are **not implemented or verified yet**. Do not report CDDA as complete until the full path plays a CD through the game's audio output and gameplay timing is checked against it.
+- Replace the approximate player drawing/animation with the complete Vibri animation set and improve the original ribbon/obstacle geometry.
+- Recreate the original title/menu flow, course/difficulty selection, and all tutorial dialogue/art from authorized source material.
+- Add the original built-in song courses and their course data if legally supplied; they are not present in this public repository.
+- Improve the audio-to-obstacle analysis and difficulty mapping against reference gameplay.
+- Add original-style voice/sound effects and score/result presentation.
+- Complete drive removal/reinsert recovery, error handling, and audio underrun recovery.
+- Finish the native XDK build configuration and then verify a complete audio-CD run on a real Xbox 360.
 
-## Xbox 360 instruction graphics
+The user's requested order is to complete the port first and debug afterward. This branch is being developed toward that goal; no hardware-debugging success is claimed.
 
-When the tutorial/menu assets and their logic are available, replace PlayStation controller glyphs with Xbox 360 glyphs and update the text/layout for a 16:9 720p presentation. The artwork should explain the same original actions, not invent new gameplay controls. The current branch cannot make this change in the original tutorial yet because `MAIN_K` is not present/decompiled in this repository.
+## Host parser test
 
-## Microsoft XDK project bootstrap
-
-The repository now includes `vib360_xbox360.sln` and `xbox360/VibRibbon360.vcxproj`, using the Visual Studio 2010 / Microsoft XDK `Xbox 360` platform and its `2010-01` toolset. The first bootstrap title initializes the XDK Direct3D device and polls the Xbox controller. It is a toolchain/deployment smoke-test app, **not** the Vib-Ribbon game.
-
-The post-build event calls `xbox360/deploy-neighborhood.cmd`. That script uses the XDK's `xbcp.exe` to copy the generated `default.xex` to `Hdd1:\\VibRibbon360.xex`, optionally specifying the XDK `DefaultConsole` value. It does not reboot or launch the console. See [xbox360/BUILDING.md](xbox360/BUILDING.md) for setup.
-
-This project has not yet been compiled with the user's installed XDK, because that proprietary toolchain and console are not available in this environment. Its first local build must confirm the exact XDK linker/XEX-image settings and Neighborhood transfer. Do not treat the project file existing as proof of a successful XEX build.
-
-## Build and test gates
-
-A port is not considered complete until all of these pass:
-
-- Build a native Xbox 360 XEX using the Xbox 360 XDK (not the MIPS Makefile).
-- Boot and reach the title/menu on a real Xbox 360.
-- Verify controller prompts and every gameplay action.
-- Complete a full level with stable audio/gameplay synchronization.
-- Test audio-CD insertion, track selection, playback position, pause/resume, and disc removal on hardware.
-- Verify the updated instruction screens show Xbox 360 controls.
-- Retain a reproducible build script and deployment instructions for Xbox 360 Neighborhood.
-
-The host-side TOC parser test can be run with a C compiler:
+The independent TOC parser test can be run with a C compiler:
 
 ```sh
 cc -std=c11 -Wall -Wextra -Werror xbox360/audio_cd/audio_toc.c xbox360/audio_cd/tests/test_audio_toc.c -o test_audio_toc
 ./test_audio_toc
 ```
-
-## Important
-
-This branch is an engineering plan and separation point only. It does not include copyrighted PS1 executable data, original music, or extracted game assets. Supply data only from a copy you own and follow the applicable rights and project licensing.
