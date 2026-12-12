@@ -13,6 +13,7 @@ struct VibObstacle {
     float hitWindow;
     int type;
     int passed;
+    unsigned pressed;
 };
 
 struct VibGame {
@@ -23,6 +24,12 @@ struct VibGame {
     int combo;
     int bestCombo;
     int misses;
+    int missesInStage;
+    int level;
+    int chain;
+    int pressCount;
+    int pressBonus;
+    DWORD pressRoads[2];
     int selectedTrack;
     int difficulty;
     int cdTrackIndex;
@@ -47,6 +54,8 @@ struct VibGame {
     float animationClock;
     DWORD previousButtons;
     DWORD pressed;
+    DWORD previousRoadButtons;
+    DWORD roadPressed;
     bool paused;
     bool gameOver;
     bool running;
