@@ -183,10 +183,10 @@ static void render()
             text("LEFT RIGHT CHANGE",450,625,3,white);
         }
         if(g_game.selectedTrack==2){
-            if(g_game.cdTrackCount){text("LEFT RIGHT CHOOSE TRACK",390,585,3,cyan);number(g_game.cdTrackIndex+1,buf);text("TRACK",535,625,3,white);text(buf,640,625,3,yellow);text("Y DIFFICULTY",800,625,3,pink);}
+            if(g_game.cdTrackCount){text("LEFT RIGHT CHOOSE TRACK",390,585,3,cyan);number(g_game.cdTrackIndex+1,buf);text("TRACK",535,625,3,white);text(buf,640,625,3,yellow);text("Y DIFFICULTY",800,625,3,pink);text(g_game.difficulty==0?"BRONZE":(g_game.difficulty==1?"SILVER":"GOLD"),1000,625,3,yellow);}
             else text("INSERT AUDIO CD THEN PRESS A",380,585,3,pink);
         }
-        text("B BACK",550,575,3,pink);
+        text("B BACK",550,675,3,pink);
     } else if(g_game.screen==VIB_SCREEN_TUTORIAL){
         text("HOW TO PLAY",455,95,7,white);
         if(g_game.tutorialPage==0){text("VIBRI RUNS ALONG THE RIBBON",250,240,4,cyan);text("READ THE SHAPE AND PRESS ITS BUTTON",210,315,3,white);}
