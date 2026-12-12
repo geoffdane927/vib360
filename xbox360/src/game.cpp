@@ -133,7 +133,7 @@ void VibGame_Update(VibGame *g, const XINPUT_GAMEPAD *pad, float dt)
                 bool discReady=VibAudio_DiscPresent();
                 unsigned trackCount=VibAudio_GetTrackCount();
                 VibGame_SetAudioDisc(g,discReady,trackCount);
-                if(!discReady)g->audioError=1;
+                g->audioError=discReady?0:1;
             }
         }
         if(g->selectedTrack==0){
