@@ -46,6 +46,7 @@ struct VibGame {
     DWORD previousButtons;
     DWORD pressed;
     bool paused;
+    bool gameOver;
     bool running;
 };
 
