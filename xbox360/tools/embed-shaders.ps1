@@ -14,23 +14,23 @@ function Convert-BinaryToWords([string]$Path) {
         $word = [System.BitConverter]::ToUInt32($bytes, $i)
         $words.Add(("0x{0:X8}u" -f $word))
     }
-    return $words
+    return $words.ToArray()
 }
 
-$vs = Convert-BinaryToWords $VertexInput
-$ps = Convert-BinaryToWords $PixelInput
+$vs = @(Convert-BinaryToWords $VertexInput)
+$ps = @(Convert-BinaryToWords $PixelInput)
 $lines = New-Object System.Collections.Generic.List[string]
 $lines.Add("#pragma once")
 $lines.Add("static const DWORD g_vibVertexShader[] = {")
 for ($i = 0; $i -lt $vs.Count; $i += 8) {
     $last = [Math]::Min($i + 7, $vs.Count - 1)
-    $lines.Add("    " + (($vs.GetRange($i, $last - $i + 1)) -join ", ") + ",")
+    $lines.Add("    " + (($vs[$i..$last]) -join ", ") + ",")
 }
 $lines.Add("};")
 $lines.Add("static const DWORD g_vibPixelShader[] = {")
 for ($i = 0; $i -lt $ps.Count; $i += 8) {
     $last = [Math]::Min($i + 7, $ps.Count - 1)
-    $lines.Add("    " + (($ps.GetRange($i, $last - $i + 1)) -join ", ") + ",")
+    $lines.Add("    " + (($ps[$i..$last]) -join ", ") + ",")
 }
 $lines.Add("};")
 [System.IO.File]::WriteAllText($Output, ($lines -join [Environment]::NewLine), [System.Text.Encoding]::ASCII)
