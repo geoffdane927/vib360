@@ -11,9 +11,9 @@ int main()
     for(i=0;i<100;i++){
         int t=(22050*180*i)/99;
         VibCourse_GetProfile(t,&profile);
-        assert(profile.difficulty>=0&&profile.difficulty<=11);
+        assert(profile.difficulty<=11);
         assert(profile.periodSamples>0&&profile.selectPeriodSamples>0);
-        assert(profile.difficulty>= (unsigned)lastDifficulty);
+        assert(lastDifficulty<0||profile.difficulty>=(unsigned)lastDifficulty);
         if(lastPeriod){
             assert(profile.periodSamples<=lastPeriod);
             assert(profile.selectPeriodSamples<=lastSelect);
