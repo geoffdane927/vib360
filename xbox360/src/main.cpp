@@ -262,7 +262,9 @@ static void render()
             text("USES CD TRACKS WHEN AVAILABLE - OTHERWISE DEMO MUSIC",210,620,3,cyan);
             text("X RESCAN DISC",510,655,3,cyan);
         }
-        if(g_game.selectedCourse>=VIB_COURSE_ONE_TRACK&&g_game.selectedCourse<=VIB_COURSE_IN_ORDER&&!g_game.cdReady)
+        if(g_game.audioError==3)
+            text("DISC READ ERROR - X RESCAN",420,685,3,pink);
+        else if(g_game.selectedCourse>=VIB_COURSE_ONE_TRACK&&g_game.selectedCourse<=VIB_COURSE_IN_ORDER&&!g_game.cdReady)
             text(g_game.audioError==2?"CD READ FAILED - X RESCAN":"INSERT AUDIO CD - X RESCAN",410,685,3,pink);
     } else if(g_game.screen==VIB_SCREEN_TUTORIAL){
         text("HOW TO PLAY",455,95,7,white);
